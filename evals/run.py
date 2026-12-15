@@ -22,12 +22,16 @@ from agent_framework import Agent
 from evals.judge import judge_answer, judge_citation
 from evals.scorers import citation_hit, numbers_match, parse_number
 from finsight.agents.analyst import ask, build_analyst, edgar_stdio
-from finsight.config import CHEAP_MODEL, MAIN_MODEL, PAGE_FORMAT, SEARCH_MODE
+from finsight.config import (
+    CHEAP_MODEL, MAIN_MODEL, PAGE_FORMAT, RUN_HARD_TIMEOUT_S, RUN_MAX_SECONDS, RUN_MAX_TOOL_CALLS, RUN_MAX_USD,
+    SEARCH_MODE,
+)
 from finsight.dataset import SPLITS
 from finsight.evidence import unread_citations
 from finsight.limits import count_tool_calls, limit_hit
 from finsight.memory.episodes import InMemoryEpisodeStore
-from finsight.orchestration.messages import Question
+from finsight.middleware.budget import BudgetExceeded, RunBudget
+from finsight.orchestration.messages import ExitReason, Question
 from finsight.orchestration.workflow import build_workflow
 from finsight.pricing import cost_usd
 from finsight.rag.search import MODES
@@ -76,7 +80,22 @@ async def run_workflow(tools: list, row: dict, research: str = "router"):
     """One question through the workflow graph. Returns (Answer or None if oos, metrics).
     A fresh workflow per question (and per 429 retry): one workflow object runs one question at a time."""
     q = Question(doc_name=row["doc_name"], question=row["question"])
-    result = await with_retry(lambda: build_workflow(*tools, research=research).run(q))
+    budgets: list[RunBudget] = []
+
+    async def attempt():
+        # D49: a fresh budget and clock per 429 retry, so quota waits never count against the agent.
+        # (Production would want one total cap per request across retries; see D49.)
+        budget = RunBudget(max_usd=RUN_MAX_USD, max_tool_calls=RUN_MAX_TOOL_CALLS, max_seconds=RUN_MAX_SECONDS)
+        budgets.append(budget)
+        # D46 layer 4: the timeout sits outside the run, so it works even if a call hangs and no
+        # budget check ever gets its turn. It cancels at the next await; our calls are all async.
+        # A blocking (sync) call couldn't be interrupted this way: that would need a separate process.
+        return await asyncio.wait_for(build_workflow(*tools, research=research, budget=budget).run(q), RUN_HARD_TIMEOUT_S)
+
+    try:
+        result = await with_retry(attempt)
+    except (BudgetExceeded, TimeoutError) as e:
+        return None, stopped("budget" if isinstance(e, BudgetExceeded) else "timeout", str(e), budgets[-1])
     if requests := result.get_request_info_events():
         # D35: no human in an eval. Score what the human would have seen; don't resume with a made-up decision.
         c = requests[0].data.checked
@@ -111,6 +130,22 @@ async def run_workflow(tools: list, row: dict, research: str = "router"):
         "verifier_problem": verdict.problem if verdict else None,
         "confidence": answer.confidence if answer else None,  # D41: does "low" predict wrong?
         "review_reason": review_reason,
+        "exit_reason": exit_reason(status),
+    }
+
+
+def exit_reason(status: str) -> ExitReason:
+    return {"oos": "oos", "needs_human": "needs_human"}.get(status, "done")
+
+
+def stopped(reason: ExitReason, detail: str, budget: RunBudget) -> dict:
+    """Metrics for a run cut off by the budget or the timeout. The workflow never produced a Report,
+    so steps are lost; the budget is the only record of what was spent, and it's what we report."""
+    return {
+        "tool_calls": budget.tool_calls, "tools_used": [], "limit_hit": True, "unread_citations": [],
+        "usage": {}, "cost_usd": budget.spent_usd, "cost_by_agent": {}, "route": None, "handled_by": [],
+        "status": reason, "attempts": 0, "verified": False, "verifier_problem": None,
+        "confidence": None, "review_reason": None, "exit_reason": reason, "stop_detail": detail or reason,
     }
 
 
@@ -124,7 +159,7 @@ async def score_one(run, row: dict) -> dict:
         return out | {"error": repr(e), "correct": False, "citation_hit": False, "citation_supported": False,
                       "latency_s": time.monotonic() - start, "tool_calls": 0, "cost_usd": 0.0, "usage": {}}
     out |= {"latency_s": time.monotonic() - start, **metrics, "judge_cost_usd": 0.0}
-    if answer is None:  # the Router said oos: no answer, so it's wrong (every dev question is in scope)
+    if answer is None:  # oos, or stopped by budget/timeout: no answer, so wrong (every dev question is in scope)
         return out | {"correct": False, "citation_hit": False, "citation_supported": False}
     out |= {
         "found": answer.found,
@@ -216,6 +251,8 @@ def summarize(rows: list[dict]) -> dict:
         "tool_calls_avg": sum(r["tool_calls"] for r in rows) / n,
         "errors": sum("error" in r for r in rows),
         "limit_hits": sum(r.get("limit_hit", False) for r in rows),
+        # D46/D48: on a normal run, "budget" and "timeout" should be 0.
+        "exit_reasons": dict(Counter(r["exit_reason"] for r in rows if "exit_reason" in r)),
     }
 
 

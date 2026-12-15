@@ -24,3 +24,10 @@ PAGE_FORMAT = "text"  # or "image"
 # Workflow (D31). The Router's "analysis" label gets this reasoning effort; "lookup" keeps the default (none).
 # A starting guess, to be picked by eval.
 ANALYSIS_REASONING = "low"
+
+# Per-question fail-safe (D46 layers 3-4, D48): a safety net set above the worst dev question
+# ($0.29, 30 tool calls, 145 s), so it never fires on a normal run. Not a tuning knob.
+RUN_MAX_USD = 0.50
+RUN_MAX_TOOL_CALLS = 40  # all agents together (D39), unlike MAX_FUNCTION_CALLS above
+RUN_MAX_SECONDS = 150.0  # soft: checked by the budget before each call
+RUN_HARD_TIMEOUT_S = 180.0  # hard: asyncio.wait_for around the whole run, catches a call that hangs

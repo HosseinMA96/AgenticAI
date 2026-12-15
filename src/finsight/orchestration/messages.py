@@ -60,6 +60,10 @@ class ReviewDecision(BaseModel):
     note: str = ""
 
 
+# Why a question's run ended (D46). Always set by code, never parsed from model text.
+ExitReason = Literal["done", "needs_human", "oos", "budget", "timeout"]
+
+
 class Report(BaseModel):
     """The workflow's output, one per question."""
     question: Question

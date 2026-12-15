@@ -148,9 +148,9 @@ Book: Ch 2, 6, 7, 4.13, 11.3.5–11.3.6, 11.3.10
   - [x] Book links for D43 and D44 (§2.4.2, §2.4.3, §10.6.5, §11.3.8, §15.7).
   - [x] What deserves approval (D45: approve actions by impact × reversibility; answers go through outside checks).
   - [x] Fail-safe termination (D46: 4 layers: done / no progress / budget / hard timeout; typed exit reason).
-    - [ ] ⏩ **NEXT** 🏗️ Wire per-question `RunBudget` + hard timeout into the workflow and `evals.run`; record the exit reason per row.
+    - [x] 🏗️ Wire per-question `RunBudget` + hard timeout into the workflow and `evals.run`; record the exit reason per row. Limits D48 ($0.50 / 40 tools / 150 s soft / 180 s hard), fresh budget per 429 retry (D49). Found: MAF turns a plain exception from tool middleware into a tool-error result and keeps looping, so `BudgetExceeded` is now a `MiddlewareFailure` (test failed "DID NOT RAISE" before). Dev `workflow-failsafe`: exits done 41 / needs_human 1 / budget 0 / timeout 0; 95%, $2.24, p50 14 s (vs 93%, $2.01, 13 s), so the net changes nothing on normal runs. Worst question $0.18, 13 tools, 46 s.
   - [x] Shared state vs messages (D47: typed messages by default; guarded shared state for single-truth facts; shared chat only when the pattern needs it).
-- [ ] ✅ Comparison table of patterns × {accuracy, tokens, $, latency, turns}. A demo of an approval surviving a restart.
+- [ ] ⏩ **NEXT** ✅ Comparison table of patterns × {accuracy, tokens, $, latency, turns}. A demo of an approval surviving a restart.
 - [ ] Reflect: which pattern won and why? When is one agent enough?
 - [ ] Defend it (no notes): Claude asks 3–4 interview-style questions about this week's decisions and failures (added to `INTERVIEW.md`). Answer out loud or in `NOTES.md`; Claude points out gaps.
 
