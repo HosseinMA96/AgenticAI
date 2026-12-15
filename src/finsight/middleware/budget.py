@@ -7,14 +7,20 @@ Usage: budget = RunBudget(max_usd=1.0, max_tool_calls=40, max_seconds=120); then
 
 import time
 
-from agent_framework import ChatContext, FunctionInvocationContext, chat_middleware, function_middleware
+from agent_framework import (
+    ChatContext, FunctionInvocationContext, MiddlewareFailure, chat_middleware, function_middleware,
+)
 
 from finsight.config import MAIN_MODEL
 from finsight.pricing import PRICES, cost_usd
 
 
-class BudgetExceeded(Exception):
-    """Raised before the call that would go over, so the overrun is at most one model call."""
+class BudgetExceeded(MiddlewareFailure):
+    """Raised before the call that would go over, so the overrun is at most one model call.
+
+    A MiddlewareFailure, not a plain Exception: MAF 1.20 turns a plain exception from function
+    middleware into a tool-error result for the model and keeps looping (fail-open). This one
+    always aborts the run (test_budget_fail_closed.py, D46: each layer works on its own)."""
 
 
 class RunBudget:
