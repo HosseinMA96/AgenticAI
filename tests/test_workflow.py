@@ -147,3 +147,15 @@ def test_handoff_without_a_valid_answer_becomes_not_found():
 
     answer, _, who = asyncio.run(ask_handoff(FakeHandoff(), "X_2022_10K", "ratio?"))
     assert (answer.found, answer.citations, who) == (False, [], "quick")
+
+
+def test_one_budget_reaches_every_agent(stubs, monkeypatch):
+    """D46 layer 3: Router, Research and Verifier must count into the same RunBudget.
+    A builder that drops it would spend money the budget never sees (lesson w3_step6)."""
+    seen = {}
+    for name in ("build_router", "build_analyst", "build_verifier"):
+        monkeypatch.setattr(wf, name, lambda *a, _n=name, **k: seen.__setitem__(_n, k.get("middleware")))
+    wf.build_workflow(budget=wf.RunBudget(max_usd=0.5))
+    lists = list(seen.values())
+    assert len(lists) == 3 and lists[0] is not None
+    assert all(m is lists[0] for m in lists)  # the same list object, not three copies

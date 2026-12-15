@@ -32,6 +32,7 @@ from finsight.agents.verifier import build_verifier, verify
 from finsight.config import ANALYSIS_REASONING, CHEAP_MODEL, MAIN_MODEL
 from finsight.evidence import unread_citations
 from finsight.limits import limit_hit
+from finsight.middleware.budget import RunBudget
 from finsight.models import Verdict
 from finsight.orchestration.concurrent import ask_concurrent, build_concurrent
 from finsight.orchestration.decisions import AlreadyDecided, check, record
@@ -57,9 +58,9 @@ def _step(agent: str, model: str, response) -> Step:
 
 
 class RouterNode(Executor):
-    def __init__(self) -> None:
+    def __init__(self, middleware: list | None = None) -> None:
         super().__init__(id="router")
-        self.agent = build_router()
+        self.agent = build_router(middleware=middleware)
 
     @handler
     async def run(self, q: Question, ctx: WorkflowContext[Routed]) -> None:
@@ -73,7 +74,7 @@ async def out_of_scope(m: Routed, ctx: WorkflowContext[Never, Report]) -> None:
 
 
 class ResearchNode(Executor):
-    def __init__(self, *tools, mode: str = "router") -> None:
+    def __init__(self, *tools, mode: str = "router", middleware: list | None = None) -> None:
         """tools: extra tools such as the edgar MCP. The single-agent baseline had edgar, so the
         fair comparison passes it too; leaving it out is a separate variant (TODO, Measure).
         mode: "router" = one analyst, the Router's label sets reasoning (D31);
@@ -81,8 +82,8 @@ class ResearchNode(Executor):
               "makerchecker" = analyst and a critic loop in a group chat;
               "concurrent" = 3 analysts, plain-code vote (D37)."""
         super().__init__(id="research")
-        self.tools, self.mode = tools, mode
-        self.agent = build_analyst(*tools) if mode == "router" else None
+        self.tools, self.mode, self.middleware = tools, mode, middleware
+        self.agent = build_analyst(*tools, middleware=middleware) if mode == "router" else None
 
     @handler
     async def first(self, m: Routed, ctx: WorkflowContext[Draft]) -> None:
@@ -106,11 +107,11 @@ class ResearchNode(Executor):
     async def _attempt(self, m: Routed, prompt: str, attempt: int, steps: list[Step], ctx: WorkflowContext[Draft]) -> None:
         if self.mode == "handoff":
             # A fresh handoff workflow per attempt: its conversation is per-run state.
-            answer, response, who = await ask_handoff(build_handoff(*self.tools), m.question.doc_name, prompt)
+            answer, response, who = await ask_handoff(build_handoff(*self.tools, middleware=self.middleware), m.question.doc_name, prompt)
         elif self.mode == "makerchecker":
-            answer, response, who = await ask_maker_checker(build_maker_checker(*self.tools), m.question.doc_name, prompt)
+            answer, response, who = await ask_maker_checker(build_maker_checker(*self.tools, middleware=self.middleware), m.question.doc_name, prompt)
         elif self.mode == "concurrent":
-            answer, response, who = await ask_concurrent(build_concurrent(*self.tools), m.question.doc_name, prompt)
+            answer, response, who = await ask_concurrent(build_concurrent(*self.tools, middleware=self.middleware), m.question.doc_name, prompt)
         else:
             # The one place the label changes the path: analysis gets reasoning, lookup doesn't (D31).
             effort = ANALYSIS_REASONING if m.route.label == "analysis" else None
@@ -122,9 +123,9 @@ class ResearchNode(Executor):
 
 
 class VerifierNode(Executor):
-    def __init__(self) -> None:
+    def __init__(self, middleware: list | None = None) -> None:
         super().__init__(id="verifier")
-        self.agent = build_verifier()
+        self.agent = build_verifier(middleware=middleware)
 
     @handler
     async def check(self, d: Draft, ctx: WorkflowContext[Checked]) -> None:
@@ -175,9 +176,15 @@ class ReportNode(Executor):
         await ctx.yield_output(r)
 
 
-def build_workflow(*research_tools, research: str = "router", checkpoint_storage: FileCheckpointStorage | None = None):
-    """research: "router" or "handoff" (see ResearchNode). With handoff, the Router still blocks oos."""
-    router, research, verifier = RouterNode(), ResearchNode(*research_tools, mode=research), VerifierNode()
+def build_workflow(*research_tools, research: str = "router", checkpoint_storage: FileCheckpointStorage | None = None,
+                   budget: RunBudget | None = None):
+    """research: see ResearchNode. With handoff, the Router still blocks oos.
+    budget: one RunBudget shared by every agent in the graph, so it sees the whole question's
+    spend (D39, D46 layer 3). Build one workflow (and one budget) per question: its clock starts
+    when the budget is made."""
+    mw = budget.middleware() if budget else None  # one list, the same object everywhere
+    router, verifier = RouterNode(middleware=mw), VerifierNode(middleware=mw)
+    research = ResearchNode(*research_tools, mode=research, middleware=mw)
     human, report = HumanReviewNode(), ReportNode()
     return (
         WorkflowBuilder(start_executor=router, name="finsight", checkpoint_storage=checkpoint_storage,
