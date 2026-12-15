@@ -34,11 +34,11 @@ def pick(answers: list[Answer]) -> Answer:
     return answers[0]
 
 
-def build_concurrent(*extra_tools):
+def build_concurrent(*extra_tools, middleware: list | None = None):
     prompt = (_PROMPTS / "analyst.md").read_text()
     agents = [Agent(client=get_client(), name=f"analyst_{i}", instructions=prompt,
                     tools=[make_search_filings(), render_page, calculator, *extra_tools],
-                    default_options=AGENT_DEFAULTS | {"response_format": Answer}) for i in range(N)]
+                    default_options=AGENT_DEFAULTS | {"response_format": Answer}, middleware=middleware) for i in range(N)]
     return ConcurrentBuilder(participants=agents).with_aggregator(lambda results: results).build()
 
 

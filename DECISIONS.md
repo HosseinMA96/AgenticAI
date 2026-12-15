@@ -797,3 +797,31 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 - D34: typed messages (`Route`, `Answer`, `Verdict`, `ReviewRequest`) made the wiring testable; removing the retry edge failed exactly 2 tests.
 - w3_step4/step10: group chat shares every turn; the prompt grows each round; costliest pattern ($3.14).
 - D42: the decision log is deliberate, guarded shared state — the source of truth over checkpoints.
+
+## D48 — Per-question limits for the fail-safe layers (2026-12-14)
+
+**Problem:** D46 layers 3–4 need numbers. What limits does each question get?
+
+**Measured (11 workflow dev runs, per question):** $ p95 0.11–0.18, max 0.29. Research tool calls p95 8–14 (concurrent 21), max 30 (concurrent). Seconds p95 34–82, max 145 (plus 374 s and 491 s outliers, likely 429 retry waits).
+
+**Options:**
+- **A. Generous safety net above the worst seen:** $0.50, 40 tool calls, 150 s budget clock, 180 s hard timeout. Never fires on normal questions, so accuracy and past evals stay comparable. A runaway can still spend ~3× a normal question.
+- B. Tight at p95: $0.20, 20 tools, 90 s. Saves money sooner but cuts ~1 in 20 legitimate hard questions: the safety net becomes a tuning knob.
+- C. Per-variant limits. More precise, more settings to keep in sync.
+
+**Choice:** A (user's call).
+
+**Why:** D46 layers 3–4 are a fail-safe, not an optimisation. Limits come from measured worst cases, never averages. Acceptance: on a dev re-run they fire 0 times; on a deliberately broken run they do fire, with a typed exit reason.
+
+## D49 — Budget scope on a 429 retry (2026-12-14)
+
+**Problem:** `with_retry` rebuilds the workflow and re-runs the question after a 429. Does the D48 budget carry over?
+
+**Options:**
+- **A. Per attempt:** each retry gets a fresh budget and timeout (falls out of building the budget in `build_workflow`). Quota waits never count against the agent. Worst-case spend = cap × retries.
+- B. One budget across retries: true total cap, but the clock runs through 429 sleeps, so quota problems show up as agent `timeout`s (the 374 s / 491 s dev questions would have been killed).
+- C. Hybrid: $ and tool calls carry over, the clock resets per attempt. Most accurate; the budget must live outside the workflow.
+
+**Choice:** A (user's call), for evals.
+
+**Why:** an eval measures the agent; "a rate limit is the quota talking, not a wrong answer" (`with_retry`). A production deployment (BCDR) would want C, so one user request is capped in total however often it retries.

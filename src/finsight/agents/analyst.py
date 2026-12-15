@@ -31,7 +31,7 @@ def edgar_http(url: str = "http://127.0.0.1:8000/mcp") -> MCPStreamableHTTPTool:
 
 def build_analyst(
     *extra_tools, prompt: str = "analyst", search_mode: Mode = SEARCH_MODE, page_format: str = PAGE_FORMAT,
-    memory: EpisodeStore | None = None,
+    memory: EpisodeStore | None = None, middleware: list | None = None,
 ) -> Agent:
     """prompt: a file name in prompts/ without .md; search_mode: see D25. Both let eval configs swap one thing.
     memory: an episode store to inject past Q→A for the same company (D29); None = no episodic memory."""
@@ -42,6 +42,7 @@ def build_analyst(
         tools=[make_search_filings(search_mode, page_format), render_page, calculator, *extra_tools],
         default_options=AGENT_DEFAULTS,
         context_providers=[EpisodicMemory(memory)] if memory is not None else None,
+        middleware=middleware,  # e.g. a shared RunBudget (D39, D46)
     )
 
 

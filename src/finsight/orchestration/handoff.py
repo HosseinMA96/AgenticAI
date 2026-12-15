@@ -22,13 +22,14 @@ from finsight.tools.search_filings import make_search_filings
 _PROMPTS = Path(__file__).parents[1] / "prompts"
 
 
-def build_handoff(*extra_tools):
+def build_handoff(*extra_tools, middleware: list | None = None):
     analyst = (_PROMPTS / "analyst.md").read_text()
     common = dict(
         tools=[make_search_filings(), render_page, calculator, *extra_tools],
         # Required by HandoffBuilder (MAF 1.20): history is saved after every model call, so the
         # conversation the deep agent receives is complete even when quick stops mid tool loop.
         require_per_service_call_history_persistence=True,
+        middleware=middleware,  # quick and deep share one RunBudget (D46)
     )
     quick = Agent(client=get_client(), name="quick", instructions=analyst + (_PROMPTS / "handoff_quick.md").read_text(),
                   description="Finds stated facts in the filing.",

@@ -26,8 +26,8 @@ class Review(BaseModel):
     issues: list[str]
 
 
-def _agent(name: str, prompt: str, fmt: type[BaseModel], tools: list) -> Agent:
-    return Agent(client=get_client(), name=name, instructions=prompt, tools=tools,
+def _agent(name: str, prompt: str, fmt: type[BaseModel], tools: list, middleware: list | None = None) -> Agent:
+    return Agent(client=get_client(), name=name, instructions=prompt, tools=tools, middleware=middleware,
                  default_options=AGENT_DEFAULTS | {"response_format": fmt})
 
 
@@ -45,11 +45,11 @@ def _approved(conversation) -> bool:
         return False
 
 
-def build_maker_checker(*extra_tools):
+def build_maker_checker(*extra_tools, middleware: list | None = None):
     tools = [make_search_filings(), render_page, calculator, *extra_tools]
     return GroupChatBuilder(
-        participants=[_agent("maker", (_PROMPTS / "analyst.md").read_text(), Answer, tools),
-                      _agent("checker", (_PROMPTS / "checker.md").read_text(), Review, tools)],
+        participants=[_agent("maker", (_PROMPTS / "analyst.md").read_text(), Answer, tools, middleware),
+                      _agent("checker", (_PROMPTS / "checker.md").read_text(), Review, tools, middleware)],
         selection_func=_next_speaker, termination_condition=_approved, max_rounds=MAX_ROUNDS,
         output_from="all",  # else the only output is the orchestrator's "terminated" line (lesson w3_step4)
     ).build()

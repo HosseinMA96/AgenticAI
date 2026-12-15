@@ -11,13 +11,14 @@ from finsight.models import Route
 _PROMPTS = Path(__file__).parents[1] / "prompts"
 
 
-def build_router() -> Agent:
+def build_router(middleware: list | None = None) -> Agent:
     # No tools: labelling needs only the question and the filing name, which keeps it fast and cheap.
     return Agent(
         client=get_client(CHEAP_MODEL),
         name="router",
         instructions=(_PROMPTS / "router.md").read_text(),
         default_options=AGENT_DEFAULTS | {"response_format": Route},
+        middleware=middleware,
     )
 
 
