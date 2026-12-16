@@ -154,8 +154,8 @@ Book: Ch 2, 6, 7, 4.13, 11.3.5–11.3.6, 11.3.10
 - [x] ✅ Comparison table of patterns × {accuracy, tokens, $, latency, turns}. A demo of an approval surviving a restart.
   - [x] Table: `evals/patterns.md` (`python -m evals.compare_patterns`). Turns aren't recorded yet; tool calls and Research attempts are the proxies (true counts in week 4).
   - [x] Demo (2026-12-15): live `01091` verified on 3/3 tries, so it never paused (~15¢). Used `lessons/w3_step13_double_answer.py` instead (stub agents, real `_resume`): process 1 paused and exited; process 2 found the pause; the user approved from process 3; a second answer from the old checkpoint was refused, and the log holds 1 decision.
-- [ ] ⏩ **NEXT** Reflect: which pattern won and why? When is one agent enough?
-- [ ] Defend it (no notes): Claude asks 3–4 interview-style questions about this week's decisions and failures (added to `INTERVIEW.md`). Answer out loud or in `NOTES.md`; Claude points out gaps.
+- [x] Reflect: which pattern won and why? When is one agent enough? (NOTES.md, reviewed 2026-12-15)
+- [ ] ⏩ **NEXT** Defend it (no notes): Claude asks 3–4 interview-style questions about this week's decisions and failures (added to `INTERVIEW.md`). Answer out loud or in `NOTES.md`; Claude points out gaps.
 
 ## Week 4: observability, hooks, cost, compaction, debugging
 Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
