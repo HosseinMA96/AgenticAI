@@ -149,9 +149,12 @@ Book: Ch 2, 6, 7, 4.13, 11.3.5–11.3.6, 11.3.10
   - [x] What deserves approval (D45: approve actions by impact × reversibility; answers go through outside checks).
   - [x] Fail-safe termination (D46: 4 layers: done / no progress / budget / hard timeout; typed exit reason).
     - [x] 🏗️ Wire per-question `RunBudget` + hard timeout into the workflow and `evals.run`; record the exit reason per row. Limits D48 ($0.50 / 40 tools / 150 s soft / 180 s hard), fresh budget per 429 retry (D49). Found: MAF turns a plain exception from tool middleware into a tool-error result and keeps looping, so `BudgetExceeded` is now a `MiddlewareFailure` (test failed "DID NOT RAISE" before). Dev `workflow-failsafe`: exits done 41 / needs_human 1 / budget 0 / timeout 0; 95%, $2.24, p50 14 s (vs 93%, $2.01, 13 s), so the net changes nothing on normal runs. Worst question $0.18, 13 tools, 46 s.
+    - [ ] 🏗️ Same budget + hard timeout for the CLI runs (`python -m finsight.orchestration.workflow` and `--resume`): D46 says every run, and today only `evals.run` has them.
   - [x] Shared state vs messages (D47: typed messages by default; guarded shared state for single-truth facts; shared chat only when the pattern needs it).
-- [ ] ⏩ **NEXT** ✅ Comparison table of patterns × {accuracy, tokens, $, latency, turns}. A demo of an approval surviving a restart.
-- [ ] Reflect: which pattern won and why? When is one agent enough?
+- [x] ✅ Comparison table of patterns × {accuracy, tokens, $, latency, turns}. A demo of an approval surviving a restart.
+  - [x] Table: `evals/patterns.md` (`python -m evals.compare_patterns`). Turns aren't recorded yet; tool calls and Research attempts are the proxies (true counts in week 4).
+  - [x] Demo (2026-12-15): live `01091` verified on 3/3 tries, so it never paused (~15¢). Used `lessons/w3_step13_double_answer.py` instead (stub agents, real `_resume`): process 1 paused and exited; process 2 found the pause; the user approved from process 3; a second answer from the old checkpoint was refused, and the log holds 1 decision.
+- [ ] ⏩ **NEXT** Reflect: which pattern won and why? When is one agent enough?
 - [ ] Defend it (no notes): Claude asks 3–4 interview-style questions about this week's decisions and failures (added to `INTERVIEW.md`). Answer out loud or in `NOTES.md`; Claude points out gaps.
 
 ## Week 4: observability, hooks, cost, compaction, debugging
