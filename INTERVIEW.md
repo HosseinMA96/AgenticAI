@@ -59,18 +59,18 @@ Questions an interviewer could ask about FinSight. Claude adds new ones each wee
    Answer: It did not. Performance suffered modestly and some number readings were wrong from tables. Probably DPI too small. And cost wise it was more than text. So we tried and gave up.
    **Verdict: the result is right; the cost claim is wrong, and the "what would you try" half is missing.**
    - Right: images scored 88% vs 93% for text, and numeric 92% vs 100%. The likely cause was misread digits at 100 DPI (CVS 17.47 vs 17.98).
-   - Wrong: cost was **about equal** ($0.95 vs $0.96). There were more input tokens, but more of them were cached. Images were *slower* (p50 8 s vs 6 s), not pricier.
+   - Wrong: cost was **about equal** ($0.95 vs $0.96). There were more input tokens, but more of them were cached. Images were _slower_ (p50 8 s vs 6 s), not pricier.
    - Not "gave up": text is the default, and images are still available **on demand** through `render_page`.
    - What to try next (the question asked this): a **higher DPI**, **cropping** to just the table, sending **text + image together** (text for digits, image for layout), and images only for **charts or scanned pages** with no text layer. That last one is the Bcdr case.
 4. Compare the two kinds of long-term memory you built: notes and episodes. Who decides when memory is read or written in each? What did each actually do in your tests? [D28, D29]
    Answer: Notes: Agent decides to read or write (basically whenever there is important note it writes, and we can ask it to know about memory tool to search as needed). For episode we force agent to dump answer objects (not later replies) into the store, and for read MAF automatically injects the last few into the context. Notes were largely helpful with poisoned notes (Boeing case) and stopped wrong answer. But episods did not help.
    **Verdict: the "who decides" part is right; the test results are wrong for notes.**
-   - Who decides: right. With notes, the **model** decides, through tool descriptions. With episodes, **our code** decides on every run. One correction: MAF doesn't inject them "automatically". MAF *calls our* `ContextProvider` hooks, and our `before_run` picks the last 3 for the same company.
+   - Who decides: right. With notes, the **model** decides, through tool descriptions. With episodes, **our code** decides on every run. One correction: MAF doesn't inject them "automatically". MAF _calls our_ `ContextProvider` hooks, and our `before_run` picks the last 3 for the same company.
    - What notes did:
      - Without feedback, the agent saved **nothing**.
      - With feedback, it saved a **false** note: an excuse invented to match a wrong gold label (−14.76%). That's the reverse of "helpful".
      - Session 2 still got 14.7% right because it **did the arithmetic**, which overrode the note's false claim. The note didn't stop a wrong answer; our bad grader created one.
-   - Episodes: right that they didn't help. Say why: they store *answers*, not *lessons*. The FY2021 half wasn't in memory, and the agent must cite filing pages anyway.
+   - Episodes: right that they didn't help. Say why: they store _answers_, not _lessons_. The FY2021 half wasn't in memory, and the agent must cite filing pages anyway.
 5. An attacker can plant one false entry in your agent's memory. Which kind of false entry worked, and which didn't? What did you put in place, and what can your defence still not catch? [D30]
    Answer: Entry in Episode works as it gets auto injected on each turn into the conversation. In general whatever posioned attack that forces the agent to skip the evidence works, and that can be in episode or notes. To defend, we added a general statement to the agent prompt that should always check for evidence even regardless or memory and also setup a hard check to see if all the pages agent cites was read by agents, and if not just let agent know and retry once and if failed, just fail. The combo worked, but each alone does not work and we tested it.
    **Verdict: the core idea is right ("poison that makes it skip the evidence"); three details are wrong, and the last half is missing.**
@@ -82,7 +82,35 @@ Questions an interviewer could ask about FinSight. Claude adds new ones each wee
 
 ## Week 3: orchestration, workflows, approvals
 
-_Added at the end of Week 3._
+1. You added a Verifier, a retry and human review around your single agent. Did accuracy go up? What did the Verifier miss, what did it wrongly reject, and why? [D32, D35]
+   Answer: No it did not go up. It is mostly for verification and audit trail. Verifier missed when disagreement was about interpretation of golden label.
+   **Verdict: right on the main points; the numbers and the "wrongly rejected" half are missing.**
+   - Say the numbers: workflow 90% / 93% vs single agent 93% / 93%, at about 2× the cost ($2.01–2.24 vs $0.94–0.97) and 3× the time (p50 17–18 s vs 6 s). No gain; a small loss within noise.
+   - Missed: right. It approved **all 3** wrong answers in each run, because they were definition or judgement disagreements with gold, and the cited pages *did* support the answer as written. A Verifier checks support, not interpretation.
+   - Wrongly rejected (not answered): a **correct** answer sent to a human over rounding (5.2576% vs 5.3%). We fixed it with a rounding rule and checked it still rejects bad math (3/3). It still happens: in no-edgar r2 both human hand-offs were correct answers, and `01091` (Boeing) was correct but rejected twice in the fail-safe run.
+   - One real gain worth mentioning: `00678` was wrong in both single-agent runs and right in both workflow runs.
+2. Tell me about an orchestration run that ended with no answer and no error. What happened, and how do you make sure that failure is visible now? [D36, w3_step2]
+   Answer: I don't recall it. But basically we could add pydantic validators to model response, and retry if answer is missing, and then throw an error. So we need some (mostly static) validation of answer.
+   **Verdict: you didn't remember the case; the fix you guessed is close.** This is a good story for an interview, so it's worth learning.
+   - What happened (Handoff, `--break`): two agents, quick and deep, allowed to hand off both ways (mesh) and given contradictory jobs. They went quick → deep → quick, then quick **wrote** "I'm handing off" as plain text **without calling the handoff tool**. The run just ended: no answer, no error, 3 out of 3 times.
+   - Lesson: the model *saying* it did something is not the same as the tool call happening. Trust the trajectory and the typed output, never the text.
+   - Fix: handoff is **one way only** (quick → deep), so they can't ping-pong. A run that ends without a valid `Answer` becomes an explicit `found=false` "no answer was produced" (`no_answer()`), with a test. That's your "static validation" idea, but it returns a visible failure instead of raising, so evals score it as wrong and count it.
+3. How do you guarantee an agent run always ends, even when the model misbehaves? What did the framework _not_ do for you that you expected it to? [D39, D46, D48]
+   Answer: Define time and money budget, and highest level of guarding is external guarding (e.g. wrapper throws cancellation token or intercepts cost metrics and blocks if we violate). Framework for example for tool call or other limitation just did it for single agent not for the whole workflow.
+   **Verdict: right idea; name the layers and the surprises more precisely.**
+   - Four layers, each catching what the inner one misses (D46): **done** (verified/approved), **no progress** (same draft twice → human), **budget** ($0.50, 40 tool calls, 150 s, shared by all agents), and the **hard timeout** (180 s, `asyncio.wait_for` outside the run). Limits are set above the measured worst case ($0.29, 30 tools, 145 s), so they never fire on normal runs (0/42). Every exit has a typed reason.
+   - Why outside: a hung call never reaches the next budget check. Caveat: cancellation happens at an `await`, so blocking sync code would need a separate process to kill.
+   - What MAF didn't do (three surprises):
+     - The tool-call cap is **per turn**, not per run: a cap of 3 still allowed 8 pings over 4 turns (w3_step6). Your answer gets this one.
+     - Group chat defaults `max_rounds` and `termination_condition` to **None** with no warning, so the loop ran away; only our outside timeout stopped it (w3_step10).
+     - An ordinary exception from tool middleware is turned into a tool-error message for the model and the loop **keeps going** (fail-open). `BudgetExceeded` had to become a `MiddlewareFailure` to stop the run (found 2026-12-15).
+4. A human approval has to survive a process restart. How does yours work, what went wrong when you tried to break it, and how did you fix it? [D41, D42]
+   Answer: We store agent state, so pre and post approval we can save state as a file and load it. I think when trying to break it did not throw correct exception type, so we had to fix it to break it.
+   **Verdict: the mechanism is roughly right; the break and the fix are wrong.**
+   - How it works: the workflow pauses with `request_info` (failed twice, or low confidence, D41). MAF writes a checkpoint after each step (pickled, with an allow-list of types). A **new process** loads the latest checkpoint and calls `run(checkpoint_id=..., responses={request_id: decision})`.
+   - What broke: answering from an **older** paused checkpoint was **accepted**. One question got two opposite decisions, approved and then rejected. MAF only refuses a second answer on the *latest* checkpoint.
+   - Fix (D42): a **decision log**, one file per request id, created with `O_CREAT | O_EXCL`, so a second answer raises `AlreadyDecided`, even in a race. The check runs **before** the reviewer's prompt so their time isn't wasted. The log, not the checkpoint, is the source of truth: the old checkpoint still says "waiting".
+   - You demoed this live on 2026-12-15: you approved, and the second answer was refused.
 
 ## Week 4: observability, cost, compaction, debugging
 
