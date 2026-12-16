@@ -22,10 +22,7 @@ from agent_framework import Agent
 from evals.judge import judge_answer, judge_citation
 from evals.scorers import citation_hit, numbers_match, parse_number
 from finsight.agents.analyst import ask, build_analyst, edgar_stdio
-from finsight.config import (
-    CHEAP_MODEL, MAIN_MODEL, PAGE_FORMAT, RUN_HARD_TIMEOUT_S, RUN_MAX_SECONDS, RUN_MAX_TOOL_CALLS, RUN_MAX_USD,
-    SEARCH_MODE,
-)
+from finsight.config import CHEAP_MODEL, MAIN_MODEL, PAGE_FORMAT, RUN_HARD_TIMEOUT_S, SEARCH_MODE
 from finsight.dataset import SPLITS
 from finsight.evidence import unread_citations
 from finsight.limits import count_tool_calls, limit_hit
@@ -85,7 +82,7 @@ async def run_workflow(tools: list, row: dict, research: str = "router"):
     async def attempt():
         # D49: a fresh budget and clock per 429 retry, so quota waits never count against the agent.
         # (Production would want one total cap per request across retries; see D49.)
-        budget = RunBudget(max_usd=RUN_MAX_USD, max_tool_calls=RUN_MAX_TOOL_CALLS, max_seconds=RUN_MAX_SECONDS)
+        budget = RunBudget.per_question()
         budgets.append(budget)
         # D46 layer 4: the timeout sits outside the run, so it works even if a call hangs and no
         # budget check ever gets its turn. It cancels at the next await; our calls are all async.

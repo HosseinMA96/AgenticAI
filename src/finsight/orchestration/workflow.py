@@ -15,6 +15,7 @@ Each node calls an existing function and sends a typed message (messages.py), so
 agent sees only what it is handed. Checkpoints are written after each superstep.
 """
 
+import asyncio
 import sys
 from pathlib import Path
 
@@ -29,10 +30,10 @@ from typing_extensions import Never
 from finsight.agents.analyst import ask, build_analyst, edgar_stdio
 from finsight.agents.router import build_router, route
 from finsight.agents.verifier import build_verifier, verify
-from finsight.config import ANALYSIS_REASONING, CHEAP_MODEL, MAIN_MODEL
+from finsight.config import ANALYSIS_REASONING, CHEAP_MODEL, MAIN_MODEL, RUN_HARD_TIMEOUT_S
 from finsight.evidence import unread_citations
 from finsight.limits import limit_hit
-from finsight.middleware.budget import RunBudget
+from finsight.middleware.budget import BudgetExceeded, RunBudget
 from finsight.models import Verdict
 from finsight.orchestration.concurrent import ask_concurrent, build_concurrent
 from finsight.orchestration.decisions import AlreadyDecided, check, record
@@ -227,15 +228,29 @@ def _print_report(result) -> None:
     print(result.get_outputs()[-1].model_dump_json(indent=2, exclude={"question", "steps"}))
 
 
+async def _guarded(workflow, **run_kwargs):
+    """D46 layers 3-4 for CLI runs, as in evals.run: the budget is already in the agents;
+    the hard timeout goes around each machine segment, never around a human's prompt."""
+    try:
+        return await asyncio.wait_for(workflow.run(**run_kwargs), RUN_HARD_TIMEOUT_S)
+    except BudgetExceeded as e:
+        sys.exit(f"stopped (budget): {e}")
+    except TimeoutError:
+        sys.exit(f"stopped (timeout): no result after {RUN_HARD_TIMEOUT_S:.0f} s")
+
+
 async def _main(doc_name: str, question: str) -> None:
+    budget = RunBudget.per_question()
     async with edgar_stdio() as edgar:
-        workflow = build_workflow(edgar, checkpoint_storage=checkpoint_storage())
-        result = await workflow.run(Question(doc_name=doc_name, question=question))
+        workflow = build_workflow(edgar, checkpoint_storage=checkpoint_storage(), budget=budget)
+        result = await _guarded(workflow, message=Question(doc_name=doc_name, question=question))
         # A paused run returns with a pending request; answer it in the terminal and resume.
         # Ctrl-C at the prompt is fine: the pause is in the checkpoint, and --resume picks it up (lesson w3_step12).
         while requests := result.get_request_info_events():
             req = requests[0]
-            result = await workflow.run(responses={req.request_id: _ask_reviewer(req.data)})
+            decision = _ask_reviewer(req.data)
+            budget.restart_clock()  # same question, so $ and tool calls carry on; the wait doesn't
+            result = await _guarded(workflow, responses={req.request_id: decision})
     _print_report(result)
 
 
@@ -253,14 +268,13 @@ async def _resume(checkpoint_id: str | None = None) -> None:
     except AlreadyDecided as e:
         sys.exit(f"refused: {e}")
     async with edgar_stdio() as edgar:
-        workflow = build_workflow(edgar, checkpoint_storage=storage)
-        result = await workflow.run(checkpoint_id=saved.checkpoint_id, responses={request_id: decision})
+        # A new process can't know what the run spent before the pause, so this budget covers the rest only.
+        workflow = build_workflow(edgar, checkpoint_storage=storage, budget=RunBudget.per_question())
+        result = await _guarded(workflow, checkpoint_id=saved.checkpoint_id, responses={request_id: decision})
     _print_report(result)
 
 
 if __name__ == "__main__":
-    import asyncio
-
     if sys.argv[1:2] == ["--resume"] and len(sys.argv) <= 3:
         asyncio.run(_resume(*sys.argv[2:]))
     elif len(sys.argv) == 3:

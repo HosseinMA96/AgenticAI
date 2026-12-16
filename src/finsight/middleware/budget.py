@@ -11,7 +11,7 @@ from agent_framework import (
     ChatContext, FunctionInvocationContext, MiddlewareFailure, chat_middleware, function_middleware,
 )
 
-from finsight.config import MAIN_MODEL
+from finsight.config import MAIN_MODEL, RUN_MAX_SECONDS, RUN_MAX_TOOL_CALLS, RUN_MAX_USD
 from finsight.pricing import PRICES, cost_usd
 
 
@@ -29,6 +29,15 @@ class RunBudget:
         self.max_usd, self.max_tool_calls, self.max_seconds = max_usd, max_tool_calls, max_seconds
         self.spent_usd, self.tool_calls = 0.0, 0
         self.started = time.monotonic()  # the clock starts when the budget is made, so make it per run
+
+    @classmethod
+    def per_question(cls) -> "RunBudget":
+        """The D48 limits. One place, so evals and the CLI can't drift apart."""
+        return cls(max_usd=RUN_MAX_USD, max_tool_calls=RUN_MAX_TOOL_CALLS, max_seconds=RUN_MAX_SECONDS)
+
+    def restart_clock(self) -> None:
+        """After a human answers: their thinking time isn't the agent's. $ and tool calls carry on."""
+        self.started = time.monotonic()
 
     def check(self) -> None:
         if self.max_usd is not None and self.spent_usd >= self.max_usd:

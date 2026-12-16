@@ -159,3 +159,20 @@ def test_one_budget_reaches_every_agent(stubs, monkeypatch):
     lists = list(seen.values())
     assert len(lists) == 3 and lists[0] is not None
     assert all(m is lists[0] for m in lists)  # the same list object, not three copies
+
+
+def test_cli_run_is_cut_off_by_the_hard_timeout(stubs, monkeypatch):
+    """D46: every run gets layer 4, the CLI too, not just evals.run."""
+    import contextlib
+
+    @contextlib.asynccontextmanager
+    async def no_edgar():
+        yield None
+
+    async def hang(*a, **k):
+        await asyncio.Event().wait()  # a call that never returns
+    monkeypatch.setattr(wf, "edgar_stdio", no_edgar)
+    monkeypatch.setattr(wf, "ask", hang)
+    monkeypatch.setattr(wf, "RUN_HARD_TIMEOUT_S", 0.05)
+    with pytest.raises(SystemExit, match="timeout"):
+        asyncio.run(asyncio.wait_for(wf._main("ADOBE_2017_10K", "ratio?"), 5))  # outer 5 s only guards the test
