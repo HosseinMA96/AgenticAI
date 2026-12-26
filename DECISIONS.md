@@ -874,3 +874,23 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 **Gotcha:** rows arrive minutes late and out of order: the first query found nothing, the next was missing the router. Repeating the exact same query also kept returning the same incomplete rows (probably a cached result), while a reworded one saw everything. Wait and change the query before concluding that a span is lost.
 
 **Gotcha:** the same data has two names. In `finsight-insights` > Logs, query `dependencies` (`name`, `customDimensions`); in the `finsight-logs` workspace, query `AppDependencies` (`Name`, `Properties`). The wrong one fails with "does not refer to any known table".
+
+## D53 — Call log: one metadata line per call (2026-12-26)
+
+**Problem:** OTel already records every call, but only when tracing is on and a dashboard is up. What should logging middleware add?
+
+**Options:**
+- A. Lesson only, keep using traces. No duplication, but nothing to see without tracing.
+- **B. One metadata line per call.** Small, no dashboard needed; overlaps with traces.
+- C. Full log including text. Best for debugging, but stores content, so it needs the same care as D51.
+
+**Choice:** B (user's call). It also carries over to BCDR, which has App Insights but no OTel.
+
+**How:** `src/finsight/middleware/log.py`. Three wrappers (agent, model, tool) write to the `finsight.calls` logger. The workflow CLI prints them; evals and tests stay quiet. Failures log the exception type only, because a message can quote the filing.
+
+**Details that matter:**
+- The log is first in the middleware list (outermost), so it also sees the calls the budget stops. It always re-raises.
+- Only the agent layer knows the agent's name; it passes it inward through a `ContextVar`, so concurrent agents keep their own names.
+- Non-streaming runs only: with streaming, `call_next()` returns before the model has finished.
+
+**Verified:** `tests/test_call_log.py` (offline), and one real Adobe question: 14 lines, no text, about 4¢.

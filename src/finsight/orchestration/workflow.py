@@ -36,6 +36,7 @@ from finsight.config import ANALYSIS_REASONING, CHEAP_MODEL, MAIN_MODEL, RUN_HAR
 from finsight.evidence import unread_citations
 from finsight.limits import limit_hit
 from finsight.middleware.budget import BudgetExceeded, RunBudget
+from finsight.middleware.log import CALL_LOG, show_calls
 from finsight.models import Verdict
 from finsight.orchestration.concurrent import ask_concurrent, build_concurrent
 from finsight.orchestration.decisions import AlreadyDecided, check, record
@@ -186,7 +187,8 @@ def build_workflow(*research_tools, research: str = "router", checkpoint_storage
     budget: one RunBudget shared by every agent in the graph, so it sees the whole question's
     spend (D39, D46 layer 3). Build one workflow (and one budget) per question: its clock starts
     when the budget is made."""
-    mw = budget.middleware() if budget else None  # one list, the same object everywhere
+    # One list, the same object everywhere. The log goes first (outermost), so it also sees calls the budget stops (D53).
+    mw = [*CALL_LOG, *(budget.middleware() if budget else [])]
     router, verifier = RouterNode(middleware=mw), VerifierNode(middleware=mw)
     research = ResearchNode(*research_tools, mode=research, middleware=mw)
     human, report = HumanReviewNode(), ReportNode()
@@ -279,6 +281,7 @@ async def _resume(checkpoint_id: str | None = None) -> None:
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    show_calls()
     if args[-1:] == ["--trace"]:
         args.pop()
         setup_telemetry(capture_content=True)  # local dashboard only

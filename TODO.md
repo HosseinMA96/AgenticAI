@@ -164,9 +164,10 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] Decide on content capture: what to trace, what never to log (D51).
   - [x] 🏗️ `src/finsight/telemetry.py`: trace the real workflow (`--trace` on the workflow CLI).
   - [x] Application Insights (`--trace=azure`, D52).
-- [ ] ⏩ **NEXT** Middleware:
-  - [ ] Logging.
-  - [ ] Cost meter (including cached tokens).
+- [ ] Middleware:
+  - [x] 📘 Block a tool call with function middleware (`lessons/w4_step2_block_tool.py`).
+  - [x] 🏗️ Logging: one metadata line per call (`src/finsight/middleware/log.py`, D53).
+  - [ ] ⏩ **NEXT** Cost meter (including cached tokens).
   - [ ] Tool allowlist / argument validation.
   - [ ] PII redaction.
   - [ ] Loop guard.

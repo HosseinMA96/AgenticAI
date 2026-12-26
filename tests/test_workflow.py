@@ -159,6 +159,7 @@ def test_one_budget_reaches_every_agent(stubs, monkeypatch):
     lists = list(seen.values())
     assert len(lists) == 3 and lists[0] is not None
     assert all(m is lists[0] for m in lists)  # the same list object, not three copies
+    assert {"count_model_calls", "count_tool_calls"} <= {m.__name__ for m in lists[0]}  # the log is always there, so check the budget is too
 
 
 def test_cli_run_is_cut_off_by_the_hard_timeout(stubs, monkeypatch):
