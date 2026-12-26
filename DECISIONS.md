@@ -825,3 +825,17 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 **Choice:** A (user's call), for evals.
 
 **Why:** an eval measures the agent; "a rate limit is the quota talking, not a wrong answer" (`with_retry`). A production deployment (BCDR) would want C, so one user request is capped in total however often it retries.
+
+## D50 — Local trace viewer (2026-12-25)
+
+**Problem:** MAF can emit OTel spans, but they need somewhere to go while developing.
+
+**Options:**
+- **A. Aspire Dashboard:** traces, logs and metrics in one UI, one container; also a natural fit for the .NET BCDR work. In memory only, so data is lost on restart.
+- B. Jaeger: simple, widely used, but traces only.
+
+**Choice:** A (user's call).
+
+**Why:** local traces are throwaway debugging data; App Insights is planned for long-term storage. Both take OTLP, so switching is an endpoint change. The dashboard has no login, so its ports are bound to 127.0.0.1 only.
+
+**Gotcha:** `agent-framework-core` 1.20.0 imports `LoggingHandler` from the OTel SDK, which SDK 1.46 removed (`ImportError` in `configure_otel_providers`). The OTel packages are pinned to `>=1.45,<1.46`.
