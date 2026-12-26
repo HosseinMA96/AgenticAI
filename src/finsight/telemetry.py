@@ -1,4 +1,4 @@
-"""Where FinSight's traces go, and whether they contain text (D50, D51).
+"""Where FinSight's traces go, and whether they contain text (D50, D51, D52).
 
 MAF creates the spans; this only picks the destination and the content switch.
 Content = prompts, answers, tool arguments and results. It is off unless asked for,
@@ -12,6 +12,10 @@ import os
 from urllib.parse import urlsplit
 
 from agent_framework.observability import configure_otel_providers
+from azure.monitor.opentelemetry.exporter import AzureMonitorTraceExporter
+from dotenv import load_dotenv
+
+from finsight.llm import _ROOT_ENV
 
 LOCAL_OTLP = "http://localhost:4317"  # the Aspire dashboard container (lessons/w4_step1_first_trace.py)
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
@@ -31,3 +35,10 @@ def setup_telemetry(endpoint: str = LOCAL_OTLP, *, capture_content: bool = False
             raise ValueError("content capture is only allowed to a local endpoint (D51)")
     # Passed explicitly either way: with None, MAF would read ENABLE_SENSITIVE_DATA from the environment.
     configure_otel_providers(service_name="finsight", otlp_endpoint=endpoint, enable_sensitive_data=capture_content)
+
+
+def setup_azure_telemetry() -> None:
+    """Traces to Application Insights (D52). No content switch here on purpose: the cloud gets metadata only."""
+    load_dotenv(_ROOT_ENV)
+    exporter = AzureMonitorTraceExporter(connection_string=os.environ["APPLICATIONINSIGHTS_CONNECTION_STRING"])
+    configure_otel_providers(service_name="finsight", exporters=[exporter], enable_sensitive_data=False)

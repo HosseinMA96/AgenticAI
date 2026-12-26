@@ -854,3 +854,23 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 **How:** `setup_telemetry()` defaults to off and refuses content for a non-local endpoint, including one set through the per-signal `OTEL_EXPORTER_OTLP_*_ENDPOINT` variables. `--trace` on the workflow CLI turns content on for the local dashboard.
 
 **Never log:** keys or other secrets, in any environment. Off does not mean zero text: tool descriptions and schemas are always recorded, and MAF records workflow error messages in full. So no secrets or document text in exception messages.
+
+## D52 — Application Insights now, metadata only (2026-12-26)
+
+**Problem:** Aspire forgets everything on restart, and this week's cost analysis and debugging want history across runs.
+
+**Options:**
+- **A. Create it now, with a daily cap.** Two more Azure resources to look after.
+- B. Stay local until the deployment week. Nothing to manage, but no history and no App Insights practice for BCDR.
+
+**Choice:** A (user's call).
+
+**What exists:** Log Analytics workspace `finsight-logs` (cap 0.1 GB/day, 30-day default retention) and Application Insights `finsight-insights`, both in `AgenticAI`, westus3. Ingestion is free up to 5 GB/month, then $2.30/GB (checked 2026-12-26). The cap keeps a runaway to about 3 GB/month.
+
+**How:** `--trace=azure` on the workflow CLI calls `setup_azure_telemetry()`, which has no content switch at all. Traces only; no metrics or logs exporter yet.
+
+**Verified on one real question:** all four workflow steps arrived, with no prompts, answers, tool arguments or results. The one filing-like phrase found was an example in a tool's schema (D51: schemas are always recorded).
+
+**Gotcha:** rows arrive minutes late and out of order: the first query found nothing, the next was missing the router. Repeating the exact same query also kept returning the same incomplete rows (probably a cached result), while a reworded one saw everything. Wait and change the query before concluding that a span is lost.
+
+**Gotcha:** the same data has two names. In `finsight-insights` > Logs, query `dependencies` (`name`, `customDimensions`); in the `finsight-logs` workspace, query `AppDependencies` (`Name`, `Properties`). The wrong one fails with "does not refer to any known table".

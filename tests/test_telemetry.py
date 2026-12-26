@@ -42,3 +42,12 @@ def test_content_refused_when_env_redirects_a_signal(configured, monkeypatch):
 def test_metadata_only_may_go_remote(configured):
     telemetry.setup_telemetry("https://otel.example.com:4317")
     assert configured[0]["enable_sensitive_data"] is False
+
+
+def test_azure_never_gets_content(configured, monkeypatch):
+    monkeypatch.setenv("ENABLE_SENSITIVE_DATA", "true")
+    monkeypatch.setenv("APPLICATIONINSIGHTS_CONNECTION_STRING", "fake")
+    monkeypatch.setattr(telemetry, "load_dotenv", lambda *a: None)
+    monkeypatch.setattr(telemetry, "AzureMonitorTraceExporter", lambda **kw: "exporter")  # offline
+    telemetry.setup_azure_telemetry()
+    assert configured == [{"service_name": "finsight", "exporters": ["exporter"], "enable_sensitive_data": False}]

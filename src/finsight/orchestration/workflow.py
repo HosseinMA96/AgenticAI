@@ -10,7 +10,8 @@
     uv run python -m finsight.orchestration.workflow <FILING_ID> "<question>"
     uv run python -m finsight.orchestration.workflow --resume     # answer a paused run from a new process
     uv run python -m finsight.orchestration.workflow --resume <CHECKPOINT_ID>   # an older one (refused if decided, D42)
-    Add --trace to any of these to see the run at http://localhost:18888/traces, text included (D51).
+    Add --trace to any of these to see the run at http://localhost:18888/traces, text included (D51),
+    or --trace=azure to send it to Application Insights, metadata only (D52).
 
 Each node calls an existing function and sends a typed message (messages.py), so every
 agent sees only what it is handed. Checkpoints are written after each superstep.
@@ -43,7 +44,7 @@ from finsight.orchestration.maker_checker import ask_maker_checker, build_maker_
 from finsight.orchestration.messages import (
     Checked, Draft, Question, Report, ReviewDecision, ReviewRequest, Routed, Step,
 )
-from finsight.telemetry import setup_telemetry
+from finsight.telemetry import setup_azure_telemetry, setup_telemetry
 
 CHECKPOINTS = Path(__file__).parents[3] / "checkpoints"  # gitignored
 DECISIONS = CHECKPOINTS / "decisions"  # one file per answered review request (D42)
@@ -281,9 +282,12 @@ if __name__ == "__main__":
     if args[-1:] == ["--trace"]:
         args.pop()
         setup_telemetry(capture_content=True)  # local dashboard only
+    elif args[-1:] == ["--trace=azure"]:
+        args.pop()
+        setup_azure_telemetry()
     if args[:1] == ["--resume"] and len(args) <= 2:
         asyncio.run(_resume(*args[1:]))
     elif len(args) == 2:
         asyncio.run(_main(*args))
     else:
-        sys.exit('usage: python -m finsight.orchestration.workflow <FILING_ID> "<question>" [--trace]  |  --resume [CHECKPOINT_ID] [--trace]')
+        sys.exit('usage: python -m finsight.orchestration.workflow <FILING_ID> "<question>" [--trace[=azure]]  |  --resume [CHECKPOINT_ID] [--trace[=azure]]')
