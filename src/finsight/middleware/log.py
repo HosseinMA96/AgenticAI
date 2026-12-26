@@ -19,9 +19,9 @@ from agent_framework import (
 
 log = logging.getLogger("finsight.calls")
 
-# Only the agent layer knows the agent's name, so it leaves it here for the two inner layers.
+# Only the agent layer knows the agent's name, so it leaves it here for the inner layers (and the budget).
 # A ContextVar, not a global: concurrent agents each see their own value.
-_agent: ContextVar[str] = ContextVar("finsight_agent", default="?")
+current_agent: ContextVar[str] = ContextVar("finsight_agent", default="?")
 
 
 @contextmanager
@@ -36,24 +36,28 @@ def _line(kind: str, name: str):
         status = type(e).__name__
         raise
     finally:
-        log.info("%-10s %-7s %-20s %5.1f s  %s", _agent.get(), kind, name,
+        log.info("%-10s %-7s %-20s %5.1f s  %s", current_agent.get(), kind, name,
                  time.monotonic() - started, "  ".join([status, *extra]))
+
+
+def model_name(context: ChatContext) -> str:
+    """The deployment this call goes to. The budget uses it too, so the log and the bill always agree."""
+    return (context.options or {}).get("model") or getattr(context.client, "model", None) or "?"
 
 
 @agent_middleware
 async def log_agent(context: AgentContext, call_next) -> None:
-    token = _agent.set(context.agent.name or "?")
+    token = current_agent.set(context.agent.name or "?")
     try:
         with _line("agent", "(whole run)"):
             await call_next()
     finally:
-        _agent.reset(token)
+        current_agent.reset(token)
 
 
 @chat_middleware
 async def log_model(context: ChatContext, call_next) -> None:
-    model = (context.options or {}).get("model") or getattr(context.client, "model", None) or "?"
-    with _line("model", model) as extra:
+    with _line("model", model_name(context)) as extra:
         await call_next()
         if usage := getattr(context.result, "usage_details", None):
             extra.append(f"in={usage.get('input_token_count') or 0} "

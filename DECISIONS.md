@@ -894,3 +894,20 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 - Non-streaming runs only: with streaming, `call_next()` returns before the model has finished.
 
 **Verified:** `tests/test_call_log.py` (offline), and one real Adobe question: 14 lines, no text, about 4¢.
+
+## D54 — Cost meter lives inside `RunBudget` (2026-12-26)
+
+**Problem:** the budget knew what a question cost in total, but not which agent spent it or how much input was cached.
+
+**Options:**
+- **A. Extend `RunBudget`** with a tally per agent. One place counts money, so the numbers can't disagree; but one class both limits and reports.
+- B. A separate `CostMeter` middleware. One job each, but two pieces of code count the same dollars.
+- C. A `$` on each call log line. Smallest, but no totals.
+
+**Choice:** A (user's call).
+
+**How:** `RunBudget.by_agent` maps (agent, model) to calls, input, cached and output tokens, and $. The workflow CLI prints `budget.table()` after every run segment, including stopped and paused ones. The agent's name comes from the call log's `ContextVar` (D53), and both use the same `model_name()`.
+
+**Limits:** a call cut off by the timeout never reports its usage, and search embeddings aren't counted. The gpt-5.4 cached rate is an assumption (see `pricing.py`).
+
+**Verified:** `tests/test_cost_meter.py` (offline), and one real Adobe question (`ADOBE_2017_10K`, answer 0.83, correct): 3.14¢ in total. Analyst 2.27¢, verifier 0.85¢, router 0.01¢; 51% of input tokens were cached.

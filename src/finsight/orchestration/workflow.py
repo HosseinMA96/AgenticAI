@@ -233,7 +233,7 @@ def _print_report(result) -> None:
     print(result.get_outputs()[-1].model_dump_json(indent=2, exclude={"question", "steps"}))
 
 
-async def _guarded(workflow, **run_kwargs):
+async def _guarded(workflow, budget: RunBudget, **run_kwargs):
     """D46 layers 3-4 for CLI runs, as in evals.run: the budget is already in the agents;
     the hard timeout goes around each machine segment, never around a human's prompt."""
     try:
@@ -242,20 +242,22 @@ async def _guarded(workflow, **run_kwargs):
         sys.exit(f"stopped (budget): {e}")
     except TimeoutError:
         sys.exit(f"stopped (timeout): no result after {RUN_HARD_TIMEOUT_S:.0f} s")
+    finally:  # a stopped or paused run cost money too
+        print(f"\n{budget.table()}\n", file=sys.stderr)
 
 
 async def _main(doc_name: str, question: str) -> None:
     budget = RunBudget.per_question()
     async with edgar_stdio() as edgar:
         workflow = build_workflow(edgar, checkpoint_storage=checkpoint_storage(), budget=budget)
-        result = await _guarded(workflow, message=Question(doc_name=doc_name, question=question))
+        result = await _guarded(workflow, budget, message=Question(doc_name=doc_name, question=question))
         # A paused run returns with a pending request; answer it in the terminal and resume.
         # Ctrl-C at the prompt is fine: the pause is in the checkpoint, and --resume picks it up (lesson w3_step12).
         while requests := result.get_request_info_events():
             req = requests[0]
             decision = _ask_reviewer(req.data)
             budget.restart_clock()  # same question, so $ and tool calls carry on; the wait doesn't
-            result = await _guarded(workflow, responses={req.request_id: decision})
+            result = await _guarded(workflow, budget, responses={req.request_id: decision})
     _print_report(result)
 
 
@@ -274,8 +276,9 @@ async def _resume(checkpoint_id: str | None = None) -> None:
         sys.exit(f"refused: {e}")
     async with edgar_stdio() as edgar:
         # A new process can't know what the run spent before the pause, so this budget covers the rest only.
-        workflow = build_workflow(edgar, checkpoint_storage=storage, budget=RunBudget.per_question())
-        result = await _guarded(workflow, checkpoint_id=saved.checkpoint_id, responses={request_id: decision})
+        budget = RunBudget.per_question()
+        workflow = build_workflow(edgar, checkpoint_storage=storage, budget=budget)
+        result = await _guarded(workflow, budget, checkpoint_id=saved.checkpoint_id, responses={request_id: decision})
     _print_report(result)
 
 

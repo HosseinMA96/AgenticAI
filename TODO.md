@@ -167,8 +167,8 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
 - [ ] Middleware:
   - [x] 📘 Block a tool call with function middleware (`lessons/w4_step2_block_tool.py`).
   - [x] 🏗️ Logging: one metadata line per call (`src/finsight/middleware/log.py`, D53).
-  - [ ] ⏩ **NEXT** Cost meter (including cached tokens).
-  - [ ] Tool allowlist / argument validation.
+  - [x] 🏗️ Cost meter: per-agent cost with cached tokens, inside `RunBudget` (`src/finsight/middleware/budget.py`, D54).
+  - [ ] ⏩ **NEXT** Tool allowlist / argument validation.
   - [ ] PII redaction.
   - [ ] Loop guard.
 - [ ] Cost analysis: $/question per architecture; nano vs gpt-5.4 per role; prompt-cache hit rate.
