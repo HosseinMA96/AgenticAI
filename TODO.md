@@ -161,8 +161,8 @@ Book: Ch 2, 6, 7, 4.13, 11.3.5–11.3.6, 11.3.10
 Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
 - [ ] ⏩ **NEXT** OTel: local dashboard (Aspire/Jaeger), then Application Insights. *Confirm before creating App Insights.* Make a deliberate choice about content capture.
   - [x] 📘 First trace in the local Aspire dashboard (`lessons/w4_step1_first_trace.py`, D50).
-  - [ ] Decide on content capture: what to trace, what never to log.
-  - [ ] 🏗️ `src/finsight/telemetry.py`: trace the real workflow.
+  - [x] Decide on content capture: what to trace, what never to log (D51).
+  - [x] 🏗️ `src/finsight/telemetry.py`: trace the real workflow (`--trace` on the workflow CLI).
   - [ ] Application Insights (confirm first).
 - [ ] Middleware:
   - [ ] Logging.

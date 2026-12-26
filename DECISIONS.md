@@ -839,3 +839,18 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 **Why:** local traces are throwaway debugging data; App Insights is planned for long-term storage. Both take OTLP, so switching is an endpoint change. The dashboard has no login, so its ports are bound to 127.0.0.1 only.
 
 **Gotcha:** `agent-framework-core` 1.20.0 imports `LoggingHandler` from the OTel SDK, which SDK 1.46 removed (`ImportError` in `configure_otel_providers`). The OTel packages are pinned to `>=1.45,<1.46`.
+
+## D51 — Content capture in traces (2026-12-26)
+
+**Problem:** spans can hold metadata only (timings, tokens, tool names) or also the text: prompts, answers, tool arguments and results. Text shows *why* an answer was wrong, but copies it into another system that others can read.
+
+**Options:**
+- A. Off everywhere: safest, but wrong answers are hard to debug.
+- B. On everywhere: easiest debugging, but user questions and evidence are stored in the cloud, at extra ingestion cost.
+- **C. On locally, off in the cloud:** full detail while developing, metadata only in App Insights. A cloud failure has to be reproduced locally.
+
+**Choice:** C (user's call).
+
+**How:** `setup_telemetry()` defaults to off and refuses content for a non-local endpoint, including one set through the per-signal `OTEL_EXPORTER_OTLP_*_ENDPOINT` variables. `--trace` on the workflow CLI turns content on for the local dashboard.
+
+**Never log:** keys or other secrets, in any environment. Off does not mean zero text: tool descriptions and schemas are always recorded, and MAF records workflow error messages in full. So no secrets or document text in exception messages.

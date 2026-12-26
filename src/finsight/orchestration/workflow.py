@@ -10,6 +10,7 @@
     uv run python -m finsight.orchestration.workflow <FILING_ID> "<question>"
     uv run python -m finsight.orchestration.workflow --resume     # answer a paused run from a new process
     uv run python -m finsight.orchestration.workflow --resume <CHECKPOINT_ID>   # an older one (refused if decided, D42)
+    Add --trace to any of these to see the run at http://localhost:18888/traces, text included (D51).
 
 Each node calls an existing function and sends a typed message (messages.py), so every
 agent sees only what it is handed. Checkpoints are written after each superstep.
@@ -42,6 +43,7 @@ from finsight.orchestration.maker_checker import ask_maker_checker, build_maker_
 from finsight.orchestration.messages import (
     Checked, Draft, Question, Report, ReviewDecision, ReviewRequest, Routed, Step,
 )
+from finsight.telemetry import setup_telemetry
 
 CHECKPOINTS = Path(__file__).parents[3] / "checkpoints"  # gitignored
 DECISIONS = CHECKPOINTS / "decisions"  # one file per answered review request (D42)
@@ -275,9 +277,13 @@ async def _resume(checkpoint_id: str | None = None) -> None:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["--resume"] and len(sys.argv) <= 3:
-        asyncio.run(_resume(*sys.argv[2:]))
-    elif len(sys.argv) == 3:
-        asyncio.run(_main(sys.argv[1], sys.argv[2]))
+    args = sys.argv[1:]
+    if args[-1:] == ["--trace"]:
+        args.pop()
+        setup_telemetry(capture_content=True)  # local dashboard only
+    if args[:1] == ["--resume"] and len(args) <= 2:
+        asyncio.run(_resume(*args[1:]))
+    elif len(args) == 2:
+        asyncio.run(_main(*args))
     else:
-        sys.exit('usage: python -m finsight.orchestration.workflow <FILING_ID> "<question>"  |  --resume [CHECKPOINT_ID]')
+        sys.exit('usage: python -m finsight.orchestration.workflow <FILING_ID> "<question>" [--trace]  |  --resume [CHECKPOINT_ID] [--trace]')
