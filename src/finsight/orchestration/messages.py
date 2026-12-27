@@ -5,9 +5,10 @@ Each one carries everything the next node needs, so no node reads another agent'
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from finsight.models import Answer, Route, Verdict
+from finsight.redact import redact
 
 
 class Step(BaseModel):
@@ -23,9 +24,14 @@ class Step(BaseModel):
 
 
 class Question(BaseModel):
-    """The workflow's input."""
+    """The workflow's input. Private details are removed as it is created, so no caller can forget (D57)."""
     doc_name: str
     question: str
+
+    @field_validator("question")
+    @classmethod
+    def _redact(cls, text: str) -> str:
+        return redact(text)
 
 
 class Routed(BaseModel):

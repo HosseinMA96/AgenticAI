@@ -947,3 +947,20 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 **Limits:** workflow only; the standalone analyst CLI and the single-agent eval don't have the check. The edgar tools' `ticker` isn't checked, so another company's SEC numbers can still come in that way.
 
 **Verified:** `tests/test_filing_check.py` (offline), and one real Adobe question (0.83, correct, 3.15¢) with no refusals. How often the real model picks a wrong filing is still unknown.
+
+## D57 — PII redaction at the door (2026-12-26)
+
+**Problem:** a user can type private details into a question. In `lessons/w4_step5_pii.py`, redacting just before the model kept the email from the model, but the workflow still saved the original in its checkpoints.
+
+**Options:**
+- **A. At the door**, before the workflow starts. Every later copy is clean, but only the user's text is covered, and the original is gone.
+- B. Before the model, with chat middleware. Can also clean tool results, but the original question is still saved to disk.
+- C. Both. Covers the most, but two pieces to maintain, and B could damage filing text.
+
+**Choice:** A (user's call). Our filings are public, so the question is the main way private data gets in.
+
+**How:** `src/finsight/redact.py` replaces emails and phone numbers with `[EMAIL]` and `[PHONE]`. A validator on the `Question` message calls it, so no caller can forget.
+
+**Limits:** patterns only, so names and companies get through ("I'm Jane from Contoso"), and so do phone numbers in other local formats. The standalone analyst CLI doesn't use `Question`, and a reviewer's note isn't cleaned.
+
+**Verified:** `tests/test_redact.py` (offline) runs the real graph with stub agents and finds no original in the agents' inputs or the checkpoints. All 42 dev questions are unchanged, so earlier eval results still apply and no paid run was needed.
