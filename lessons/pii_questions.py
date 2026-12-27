@@ -1,4 +1,4 @@
-"""Ten made-up compliance questions for the redaction lessons (week 4). Every person, company and number is invented.
+"""Made-up compliance questions for the redaction lessons (week 4). Every person, company and number is invented.
 
 hide = private pieces that must go. keep = words the question is useless without.
 """
@@ -36,10 +36,21 @@ CASES = [
 ]
 
 
-def score(redact_all: list[str]) -> tuple[int, int]:
+# Written before the keep-list was ever run on them, to see how it does on words nobody planned for.
+FRESH = [
+    Case("Does Intune meet FedRAMP High for Fabrikam Freight?", ["Fabrikam Freight"], ["Intune", "FedRAMP High"]),
+    Case("Is Entra ID covered by the PCI DSS attestation?", [], ["Entra ID", "PCI DSS"]),
+    Case("I'm Mei Tanaka at Fjordbank, is Defender in the BSI C5 report?",
+         ["Mei Tanaka", "Fjordbank"], ["Defender", "BSI C5"]),
+    Case("Lars at Nordvik Shipping asks if Copilot trains on our SharePoint files.",
+         ["Lars", "Nordvik Shipping"], ["Copilot", "SharePoint"]),
+]
+
+
+def score(redact_all: list[str], cases: list[Case] = CASES) -> tuple[int, int]:
     """Print each redacted question, then count private pieces left in and needed words lost."""
     left, lost = 0, 0
-    for case, out in zip(CASES, redact_all, strict=True):
+    for case, out in zip(cases, redact_all, strict=True):
         missed = [h for h in case.hide if h in out]
         gone = [k for k in case.keep if k not in out]
         left, lost = left + len(missed), lost + len(gone)
@@ -48,6 +59,6 @@ def score(redact_all: list[str]) -> tuple[int, int]:
             print(f"        still there: {missed}")
         if gone:
             print(f"        wrongly hidden: {gone}")
-    print(f"  => {left} of {sum(len(c.hide) for c in CASES)} private pieces left in, "
-          f"{lost} of {sum(len(c.keep) for c in CASES)} needed words lost")
+    print(f"  => {left} of {sum(len(c.hide) for c in cases)} private pieces left in, "
+          f"{lost} of {sum(len(c.keep) for c in cases)} needed words lost")
     return left, lost

@@ -176,8 +176,8 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] 🏗️ PII redaction: clean the question as it is created (`src/finsight/redact.py`, D57).
   - [ ] Redaction in depth (user's request, for the work website): build it up layer by layer on ten made-up questions (`lessons/pii_questions.py`).
     - [x] 📘 Azure PII detection vs our patterns (`lessons/w4_step6_azure_pii.py`).
-    - [ ] ⏩ **NEXT** 📘 Patterns + Azure together, with a keep-list so it stops hiding "Microsoft".
-    - [ ] 📘 Is `gpt-5.4-nano` good enough? Same questions, comparing misses, over-hiding, cost and time.
+    - [x] 📘 Patterns + Azure together, with a keep-list so it stops hiding "Microsoft" (`lessons/w4_step7_keep_list.py`).
+    - [ ] ⏩ **NEXT** 📘 Is `gpt-5.4-nano` good enough? Same questions, comparing misses, over-hiding, cost and time.
     - [ ] 🏗️ Decide which layers FinSight gets.
   - [ ] Loop guard.
 - [ ] Cost analysis: $/question per architecture; nano vs gpt-5.4 per role; prompt-cache hit rate.
