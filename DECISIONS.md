@@ -928,3 +928,22 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 **Limits:** it checks names only. A server that changes what an approved tool *does* gets through. A renamed tool disappears without an error, so a test compares the list with our real server.
 
 **Verified:** `tests/test_tool_allowlist.py` (offline), including a server that offers an extra tool.
+
+## D56 — Argument validation: refuse the wrong filing (2026-12-26)
+
+**Problem:** the model fills in `doc_name` itself. Pydantic checks that it's a string, but in `lessons/w4_step4_wrong_filing.py` a valid string for the wrong year returned a real number from a real page.
+
+**Options:**
+- **A. Refuse and explain.** The model can retry; one extra model call, only when it's wrong.
+- B. Correct it silently. No extra call, but the model still thinks it read the other filing and may label the numbers that way.
+- C. Remove the argument and let the app fill it in. Strongest, but it changes the tool schema on every call, so it needs a paid eval run.
+
+**Choice:** A (user's call). Correct calls stay as they are. If the log shows many refusals, move to C.
+
+**How:** `src/finsight/middleware/filing.py`. The Research node runs its agents inside `only_filing(doc_name)`, a `ContextVar`, so all four research modes are covered. Each refusal logs one `REFUSED` line, without the name the model wrote. Using the check outside `only_filing` stops the run: that's our bug, not the model's.
+
+**Found on the way:** `evidence.py` counted a page as read as soon as the model *asked* for its image, even if the call failed. A refused call would have made that page citable. Now only calls that didn't return an error count.
+
+**Limits:** workflow only; the standalone analyst CLI and the single-agent eval don't have the check. The edgar tools' `ticker` isn't checked, so another company's SEC numbers can still come in that way.
+
+**Verified:** `tests/test_filing_check.py` (offline), and one real Adobe question (0.83, correct, 3.15¢) with no refusals. How often the real model picks a wrong filing is still unknown.

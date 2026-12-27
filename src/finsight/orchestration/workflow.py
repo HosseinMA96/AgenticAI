@@ -36,6 +36,7 @@ from finsight.config import ANALYSIS_REASONING, CHEAP_MODEL, MAIN_MODEL, RUN_HAR
 from finsight.evidence import unread_citations
 from finsight.limits import limit_hit
 from finsight.middleware.budget import BudgetExceeded, RunBudget
+from finsight.middleware.filing import check_filing, only_filing
 from finsight.middleware.log import CALL_LOG, show_calls
 from finsight.models import Verdict
 from finsight.orchestration.concurrent import ask_concurrent, build_concurrent
@@ -92,7 +93,8 @@ class ResearchNode(Executor):
 
     @handler
     async def first(self, m: Routed, ctx: WorkflowContext[Draft]) -> None:
-        await self._attempt(m, m.question.question, 1, m.steps, ctx)
+        with only_filing(m.question.doc_name):
+            await self._attempt(m, m.question.question, 1, m.steps, ctx)
 
     @handler  # MAF picks the handler by message type: a Checked arriving here is a retry
     async def retry(self, c: Checked, ctx: WorkflowContext[Draft]) -> None:
@@ -100,7 +102,8 @@ class ResearchNode(Executor):
         prompt = (f"{m.question.question}\n\nA checker rejected your previous answer: {c.verdict.problem}\n"
                   "Look at the evidence again and answer.")
         try:
-            await self._attempt(m, prompt, 2, c.steps, ctx)
+            with only_filing(m.question.doc_name):
+                await self._attempt(m, prompt, 2, c.steps, ctx)
         except ChatClientException as e:
             # Criticism can rattle the model into an answer that breaks Answer's rules (e.g. "not found"
             # plus a value; dev run workflow-edgar-r1, financebench_id_00591). A broken retry shouldn't
@@ -188,7 +191,8 @@ def build_workflow(*research_tools, research: str = "router", checkpoint_storage
     spend (D39, D46 layer 3). Build one workflow (and one budget) per question: its clock starts
     when the budget is made."""
     # One list, the same object everywhere. The log goes first (outermost), so it also sees calls the budget stops (D53).
-    mw = [*CALL_LOG, *(budget.middleware() if budget else [])]
+    # The filing check goes last, so refused calls still count against the budget and can't loop for free (D56).
+    mw = [*CALL_LOG, *(budget.middleware() if budget else []), check_filing]
     router, verifier = RouterNode(middleware=mw), VerifierNode(middleware=mw)
     research = ResearchNode(*research_tools, mode=research, middleware=mw)
     human, report = HumanReviewNode(), ReportNode()

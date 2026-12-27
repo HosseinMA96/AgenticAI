@@ -21,14 +21,18 @@ def _text(result) -> str:
 
 def retrieved_pages(response: AgentResponse) -> set[int]:
     pages: set[int] = set()
+    rendered: dict[str, int] = {}  # call_id -> page
     for m in response.messages:
         for c in m.contents:
             if c.type == "function_result":
-                pages |= {int(p) for p in _PAGE.findall(_text(c.result))}
+                text = _text(c.result)
+                pages |= {int(p) for p in _PAGE.findall(text)}
+                if text.lower().startswith("error"):  # refused (D56) or failed: asking for a page isn't reading it
+                    rendered.pop(c.call_id, None)
             elif c.type == "function_call" and c.name == "render_page":
                 args = json.loads(c.arguments) if isinstance(c.arguments, str) else c.arguments
-                pages.add(int(args["page"]))
-    return pages
+                rendered[c.call_id] = int(args["page"])
+    return pages | set(rendered.values())
 
 
 def unread_citations(cited: list[int], response: AgentResponse) -> list[int]:
