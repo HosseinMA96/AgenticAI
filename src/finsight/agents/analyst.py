@@ -18,15 +18,21 @@ from finsight.tools.search_filings import make_search_filings
 _PROMPTS = Path(__file__).parents[1] / "prompts"
 
 
+# Only these are shown to the model, whatever the server offers (D55). A new or renamed server tool
+# stays hidden until it's added here.
+EDGAR_TOOLS = ["list_filings", "get_company_facts"]
+
+
 def edgar_stdio() -> MCPStdioTool:
     """Our edgar-mcp server, started as a child process and spoken to over stdin/stdout (book 12.2).
     Use as `async with edgar_stdio() as edgar:` so the process is stopped afterwards."""
-    return MCPStdioTool(name="edgar", command="uv", args=["run", "python", "-m", "finsight.mcp_edgar"], load_prompts=False)
+    return MCPStdioTool(name="edgar", command="uv", args=["run", "python", "-m", "finsight.mcp_edgar"],
+                        load_prompts=False, allowed_tools=EDGAR_TOOLS)
 
 
 def edgar_http(url: str = "http://127.0.0.1:8000/mcp") -> MCPStreamableHTTPTool:
     """The same server, already running on its own (`python -m finsight.mcp_edgar --http`)."""
-    return MCPStreamableHTTPTool(name="edgar", url=url, load_prompts=False)
+    return MCPStreamableHTTPTool(name="edgar", url=url, load_prompts=False, allowed_tools=EDGAR_TOOLS)
 
 
 def build_analyst(

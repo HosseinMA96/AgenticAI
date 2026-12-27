@@ -911,3 +911,20 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 **Limits:** a call cut off by the timeout never reports its usage, and search embeddings aren't counted. The gpt-5.4 cached rate is an assumption (see `pricing.py`).
 
 **Verified:** `tests/test_cost_meter.py` (offline), and one real Adobe question (`ADOBE_2017_10K`, answer 0.83, correct): 3.14¢ in total. Analyst 2.27¢, verifier 0.85¢, router 0.01¢; 51% of input tokens were cached.
+
+## D55 — Tool allowlist: hide unapproved MCP tools (2026-12-26)
+
+**Problem:** the agent accepts whatever tools an MCP server offers. In `lessons/w4_step3_new_tool.py` a server update added `send_file`, and the agent could call it with no change on our side.
+
+**Options:**
+- **A. Hide**, with MAF's `allowed_tools`. The model never sees the tool or its description. One line per connection, but MCP tools only.
+- B. Block, with function middleware. Covers every tool and can log attempts, but the model still reads the description, which the server's owner controls.
+- C. Both. Safest, but two layers to maintain.
+
+**Choice:** A (user's call). An allowlist, not a blocklist, because we may not know which tools a server has or will add.
+
+**How:** `EDGAR_TOOLS` in `src/finsight/agents/analyst.py`, used by both the stdio and HTTP connections. Our own Python tools aren't covered: we wrote them and hand them to the agent ourselves.
+
+**Limits:** it checks names only. A server that changes what an approved tool *does* gets through. A renamed tool disappears without an error, so a test compares the list with our real server.
+
+**Verified:** `tests/test_tool_allowlist.py` (offline), including a server that offers an extra tool.
