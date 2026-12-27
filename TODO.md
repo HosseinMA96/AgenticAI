@@ -172,7 +172,8 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] 🏗️ Tool allowlist: only approved edgar tools are visible (`EDGAR_TOOLS` in `src/finsight/agents/analyst.py`, D55).
   - [x] 📘 An argument with the right type and the wrong value (`lessons/w4_step4_wrong_filing.py`).
   - [x] 🏗️ Argument validation: refuse a `doc_name` the question isn't about (`src/finsight/middleware/filing.py`, D56).
-  - [ ] ⏩ **NEXT** PII redaction.
+  - [x] 📘 Where a user's email address ends up (`lessons/w4_step5_pii.py`).
+  - [ ] ⏩ **NEXT** 🏗️ PII redaction: decide where to redact, then build it.
   - [ ] Loop guard.
 - [ ] Cost analysis: $/question per architecture; nano vs gpt-5.4 per role; prompt-cache hit rate.
 - [ ] Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
