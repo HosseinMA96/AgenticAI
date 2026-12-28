@@ -46,6 +46,22 @@ FRESH = [
          ["Lars", "Nordvik Shipping"], ["Copilot", "SharePoint"]),
 ]
 
+# Written before the clearer prompt (step 9) was ever run, for the same reason.
+FRESH_2 = [
+    Case("Where can I download the Azure penetration test report from the Service Trust Portal?",
+         [], ["Azure", "penetration test report", "Service Trust Portal"]),
+    Case("Our Microsoft account manager Erik Solberg said Sentinel is ISO 27018 certified, is it?",
+         ["Erik Solberg"], ["Microsoft", "Sentinel", "ISO 27018"]),
+    Case("Is the datacenter in Dublin covered by the Microsoft SOC 3 report?",
+         [], ["datacenter", "Dublin", "Microsoft", "SOC 3"]),
+    Case("As the only credit union in Hammerfest, do we need the DORA addendum from Microsoft?",
+         ["only credit union in Hammerfest"], ["DORA addendum", "Microsoft"]),
+    Case("Solvang Data is a Microsoft partner. Can we resell Fabric under our own ISO 27001 certificate?",
+         ["Solvang Data"], ["Fabric", "ISO 27001"]),
+    Case("How long does Microsoft keep my data after I cancel my subscription?",
+         [], ["Microsoft", "keep my data", "cancel my subscription"]),
+]
+
 
 def score(redact_all: list[str], cases: list[Case] = CASES) -> tuple[int, int]:
     """Print each redacted question, then count private pieces left in and needed words lost."""
