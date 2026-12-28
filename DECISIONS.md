@@ -992,3 +992,32 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 - A keep-list only protects the words someone thought of.
 - Asking the model to label each piece, and filtering in code, helped more than telling it what not to list.
 - A schema guarantees that there is a label, not that it's the right one.
+
+## D59 — Loop guard: same call or same result, then take the tools away (2026-12-27)
+
+**Problem:** a stuck agent repeats a call until our limits stop it. The model re-reads the whole conversation on every call, so each repeat costs more than the last. In `lessons/w4_step10_loop.py`, 10 identical searches cost an estimated 35¢ (no caching); a normal question costs about 3¢.
+
+**What counts as a repeat:**
+- A. Same tool and arguments. Caught before the tool runs, but a reworded search gets through.
+- B. Same result. Catches rewording, but the tool has to run first.
+- **C. Both.**
+
+**What to do when the model ignores the guard:**
+- A. Nothing extra; the existing limits stop it. Wastes several model calls.
+- B. Stop the run. No answer, even if the evidence was already found.
+- **C. Take the tools away**, so it must answer with what it has. The answer may be weak, but the Verifier and human review are there for that.
+
+**Choice:** C and C (user's calls).
+
+**How:** `src/finsight/middleware/loop.py`, used by every agent in the workflow. After 3 turns with a repeat (`MAX_REPEATS`, a starting guess), `tool_choice` becomes `none`. The log shows `REPEAT` and `NO TOOLS` lines, metadata only.
+
+**Details that matter:**
+- The memory lasts for one agent run. The Verifier may open the Analyst's page, and a retry may search again.
+- Only results of 1,000 characters or more are compared. Two different sums can both be 0.83.
+- A call that crashed may be tried again.
+- Several identical calls in one turn count as one repeat: the model hasn't seen a refusal yet.
+- Refusals start with `error:`, so `evidence.py` doesn't count them as pages read. The earlier call still counts.
+
+**Limits:** results must match exactly, so a search that returns one new page passes. Workflow only, and non-streaming runs only. If compaction later drops old results, "use the earlier result" may point to something the model can no longer see: revisit it then.
+
+**Verified:** `tests/test_loop_guard.py` (offline), and one real Adobe question (0.83, correct, 3.18¢) where the guard didn't fire. How often it fires on real questions is still unknown, so its effect on accuracy hasn't been measured.

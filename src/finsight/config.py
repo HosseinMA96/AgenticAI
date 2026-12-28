@@ -13,6 +13,7 @@ CHEAP_MODEL = "gpt-5.4-nano"  # routing, extraction
 MAX_ITERATIONS = 10  # model round-trips (one can request several tools)
 MAX_FUNCTION_CALLS = 20  # total tool runs
 MAX_DURATION_SECONDS = 60.0  # wall-clock budget for the tool loop
+MAX_REPEATS = 3  # turns that repeat a call or a result before the tools are taken away (D59)
 
 # search_filings (D24, D25). Mode is measured on the agent, not picked from the
 # retrieval eval, because the agent writes cleaner queries than the raw questions.

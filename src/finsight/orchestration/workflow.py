@@ -38,6 +38,7 @@ from finsight.limits import limit_hit
 from finsight.middleware.budget import BudgetExceeded, RunBudget
 from finsight.middleware.filing import check_filing, only_filing
 from finsight.middleware.log import CALL_LOG, show_calls
+from finsight.middleware.loop import LOOP_GUARD
 from finsight.models import Verdict
 from finsight.orchestration.concurrent import ask_concurrent, build_concurrent
 from finsight.orchestration.decisions import AlreadyDecided, check, record
@@ -191,8 +192,9 @@ def build_workflow(*research_tools, research: str = "router", checkpoint_storage
     spend (D39, D46 layer 3). Build one workflow (and one budget) per question: its clock starts
     when the budget is made."""
     # One list, the same object everywhere. The log goes first (outermost), so it also sees calls the budget stops (D53).
-    # The filing check goes last, so refused calls still count against the budget and can't loop for free (D56).
-    mw = [*CALL_LOG, *(budget.middleware() if budget else []), check_filing]
+    # The guards come after the budget, so refused calls still count against it and can't loop for free (D56).
+    # The loop guard is outside the filing check, so asking for the same wrong filing again is a repeat too (D59).
+    mw = [*CALL_LOG, *(budget.middleware() if budget else []), *LOOP_GUARD, check_filing]
     router, verifier = RouterNode(middleware=mw), VerifierNode(middleware=mw)
     research = ResearchNode(*research_tools, mode=research, middleware=mw)
     human, report = HumanReviewNode(), ReportNode()
