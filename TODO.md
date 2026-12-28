@@ -180,7 +180,8 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] 📘 Is `gpt-5.4-nano` good enough? Same questions, comparing misses, over-hiding, cost and time (`lessons/w4_step8_nano_pii.py`).
     - [x] 📘 Stop nano hiding public information: clearer prompt, then labelled pieces (`lessons/w4_step9_clearer_prompt.py`).
     - [x] 🏗️ Decide which layers FinSight gets: patterns only (D58).
-  - [ ] ⏩ **NEXT** Loop guard.
+  - [x] 📘 An agent stuck on one tool call (`lessons/w4_step10_loop.py`).
+  - [ ] ⏩ **NEXT** 🏗️ Loop guard: decide what happens on a repeat, then build it.
 - [ ] Cost analysis: $/question per architecture; nano vs gpt-5.4 per role; prompt-cache hit rate.
 - [ ] Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
 - [ ] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
