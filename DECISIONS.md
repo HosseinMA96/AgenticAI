@@ -964,3 +964,31 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 **Limits:** patterns only, so names and companies get through ("I'm Jane from Contoso"), and so do phone numbers in other local formats. The standalone analyst CLI doesn't use `Question`, and a reviewer's note isn't cleaned.
 
 **Verified:** `tests/test_redact.py` (offline) runs the real graph with stub agents and finds no original in the agents' inputs or the checkpoints. All 42 dev questions are unchanged, so earlier eval results still apply and no paid run was needed.
+
+## D58 — FinSight keeps pattern-only redaction (2026-12-27)
+
+**Problem:** patterns miss names and companies (D57). Should FinSight get a second layer?
+
+**What we measured** (made-up compliance questions in `lessons/pii_questions.py`; small sets, so they show kinds of mistakes, not real accuracy):
+
+| Setup | Private pieces left in | Needed words lost | $ per question |
+|---|---|---|---|
+| Patterns (10 questions) | 7 of 9 | 0 of 23 | 0 |
+| Azure PII, default settings (10) | 3 of 9 | 10 of 23 | 0.001 list price |
+| Patterns + Azure + keep-list (14) | 3 of 14 | 3 of 31 | 0.001 list price |
+| Patterns + nano, first prompt (20, 5 rounds) | 0 of 85 | 60 of 240 | 0.00006 |
+| Patterns + nano, clearer prompt (20, 5 rounds) | 1 of 85 | 46 of 240 | 0.00008 |
+| Patterns + nano, clearer prompt + labels (20, 5 rounds) | 0 of 85 | 8 of 240 | 0.00011 |
+
+**Options:**
+- **A. Patterns only.** Free, instant, always the same result. Names and companies get through.
+- B. Patterns + nano with labels. Catches names and companies, but adds over a second per question and sometimes hides a needed word. Needs a FinSight prompt and a paid eval run.
+
+**Choice:** A (user's call). FinSight has no real users, and the agent answers the redacted question, so a wrongly hidden word could mean a wrong answer.
+
+**For the work website, B fits better:** answer with the original, redact in the background, and store only the clean copy. If redaction fails or hides nearly everything, don't store the question. First test it on a few hundred labelled questions that weren't used to write the prompt.
+
+**Learned:**
+- A keep-list only protects the words someone thought of.
+- Asking the model to label each piece, and filtering in code, helped more than telling it what not to list.
+- A schema guarantees that there is a label, not that it's the right one.

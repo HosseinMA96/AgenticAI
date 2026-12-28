@@ -174,13 +174,13 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] 🏗️ Argument validation: refuse a `doc_name` the question isn't about (`src/finsight/middleware/filing.py`, D56).
   - [x] 📘 Where a user's email address ends up (`lessons/w4_step5_pii.py`).
   - [x] 🏗️ PII redaction: clean the question as it is created (`src/finsight/redact.py`, D57).
-  - [ ] Redaction in depth (user's request, for the work website): build it up layer by layer on ten made-up questions (`lessons/pii_questions.py`).
+  - [x] Redaction in depth (user's request, for the work website): build it up layer by layer on ten made-up questions (`lessons/pii_questions.py`).
     - [x] 📘 Azure PII detection vs our patterns (`lessons/w4_step6_azure_pii.py`).
     - [x] 📘 Patterns + Azure together, with a keep-list so it stops hiding "Microsoft" (`lessons/w4_step7_keep_list.py`).
     - [x] 📘 Is `gpt-5.4-nano` good enough? Same questions, comparing misses, over-hiding, cost and time (`lessons/w4_step8_nano_pii.py`).
     - [x] 📘 Stop nano hiding public information: clearer prompt, then labelled pieces (`lessons/w4_step9_clearer_prompt.py`).
-    - [ ] ⏩ **NEXT** 🏗️ Decide which layers FinSight gets.
-  - [ ] Loop guard.
+    - [x] 🏗️ Decide which layers FinSight gets: patterns only (D58).
+  - [ ] ⏩ **NEXT** Loop guard.
 - [ ] Cost analysis: $/question per architecture; nano vs gpt-5.4 per role; prompt-cache hit rate.
 - [ ] Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
 - [ ] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
