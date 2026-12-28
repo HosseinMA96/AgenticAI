@@ -182,7 +182,10 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] 🏗️ Decide which layers FinSight gets: patterns only (D58).
   - [x] 📘 An agent stuck on one tool call (`lessons/w4_step10_loop.py`).
   - [x] 🏗️ Loop guard: refuse repeats, then take the tools away (`src/finsight/middleware/loop.py`, D59).
-- [ ] ⏩ **NEXT** Cost analysis: $/question per architecture; nano vs gpt-5.4 per role; prompt-cache hit rate.
+- [ ] Cost analysis:
+  - [x] $/question per architecture, from saved runs (`python -m evals.cost`, `evals/cost.md`).
+  - [ ] ⏩ **NEXT** nano vs gpt-5.4 per role (paid runs: estimate first).
+  - [ ] Prompt-cache hit rate.
 - [ ] Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
 - [ ] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
 - [ ] Decisions to discuss:
