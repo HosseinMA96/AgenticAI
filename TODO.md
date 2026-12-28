@@ -184,7 +184,10 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] 🏗️ Loop guard: refuse repeats, then take the tools away (`src/finsight/middleware/loop.py`, D59).
 - [ ] Cost analysis:
   - [x] $/question per architecture, from saved runs (`python -m evals.cost`, `evals/cost.md`).
-  - [ ] ⏩ **NEXT** nano vs gpt-5.4 per role (paid runs: estimate first).
+  - [ ] nano vs gpt-5.4 per role (paid runs: estimate first).
+    - [x] Verifier: 20 correct answers and 20 with a planted mistake (`python -m evals.verifier_test`).
+    - [ ] ⏩ **NEXT** Verifier: planted mistakes in written answers (wrong conclusion, unsupported claim).
+    - [ ] Decide which model each role gets.
   - [ ] Prompt-cache hit rate.
 - [ ] Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
 - [ ] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.

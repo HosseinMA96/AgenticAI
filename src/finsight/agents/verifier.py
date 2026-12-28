@@ -4,6 +4,7 @@ from pathlib import Path
 
 from agent_framework import Agent, AgentResponse
 
+from finsight.config import MAIN_MODEL
 from finsight.llm import AGENT_DEFAULTS, get_client
 from finsight.models import Answer, Verdict
 from finsight.tools.calculator import calculator
@@ -12,9 +13,9 @@ from finsight.tools.filings import load_pages
 _PROMPTS = Path(__file__).parents[1] / "prompts"
 
 
-def build_verifier(middleware: list | None = None) -> Agent:
+def build_verifier(middleware: list | None = None, model: str = MAIN_MODEL) -> Agent:
     return Agent(
-        client=get_client(),
+        client=get_client(model),
         name="verifier",
         instructions=(_PROMPTS / "verifier.md").read_text(),
         tools=[calculator],  # no search: it judges the cited pages only, it doesn't do research again (D32)
