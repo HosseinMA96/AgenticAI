@@ -1021,3 +1021,29 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 **Limits:** results must match exactly, so a search that returns one new page passes. Workflow only, and non-streaming runs only. If compaction later drops old results, "use the earlier result" may point to something the model can no longer see: revisit it then.
 
 **Verified:** `tests/test_loop_guard.py` (offline), and one real Adobe question (0.83, correct, 3.18¢) where the guard didn't fire. How often it fires on real questions is still unknown, so its effect on accuracy hasn't been measured.
+
+## D60 — The Verifier stays on gpt-5.4 (2026-12-28)
+
+**Problem:** the Verifier costs about 1.35¢ of the 5.14¢ per question. Could nano do the job for a tenth of the price?
+
+**Test:** saved correct answers, half of them with a planted mistake (`python -m evals.verifier_test numbers | written`, 95¢ in total). gpt-5.4 ran 1 round, nano 3.
+
+| | gpt-5.4 | nano |
+|---|---|---|
+| Numbers: correct answers rejected | 0 of 20 | 1 of 20 each round |
+| Numbers: mistakes let through | 0 of 20 | 0 of 20 each round |
+| Written: correct answers rejected | 1 of 10 | 2, 1, 1 of 10 |
+| Written: wrong conclusions let through | 0 of 10 | 1, 0, 2 of 10 |
+| Written: unsupported claims let through | 0 of 10 | 3, 4, 4 of 10 |
+| Cost per check | about 1.1¢ | about 0.1¢ |
+
+**Options:**
+- **A. Keep gpt-5.4.** Saves nothing.
+- B. Switch to nano. Saves about 1¢ per question, but lets through about a third of the unsupported claims.
+- C. nano for number questions, gpt-5.4 for written ones. Smaller saving, two setups to maintain, and number answers can include written claims too.
+
+**Choice:** A (user's call). Catching unsupported claims is the Verifier's job, and 1¢ is a fair price for it.
+
+**Learned:** the numbers test alone would have convinced us to switch. Test a cheaper model on the hardest part of the job, not only the easy part.
+
+**Limits:** small sets, and Claude wrote the mistakes, so trust the gap between the models more than the exact rates.

@@ -185,9 +185,10 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
 - [ ] Cost analysis:
   - [x] $/question per architecture, from saved runs (`python -m evals.cost`, `evals/cost.md`).
   - [ ] nano vs gpt-5.4 per role (paid runs: estimate first).
-    - [x] Verifier: 20 correct answers and 20 with a planted mistake (`python -m evals.verifier_test`).
-    - [ ] ⏩ **NEXT** Verifier: planted mistakes in written answers (wrong conclusion, unsupported claim).
-    - [ ] Decide which model each role gets.
+    - [x] Verifier: 20 correct answers and 20 with a planted mistake (`python -m evals.verifier_test numbers`).
+    - [x] Verifier: planted mistakes in written answers (`python -m evals.verifier_test written`).
+    - [x] Decide the Verifier's model: gpt-5.4 (D60).
+    - [ ] ⏩ **NEXT** Decide whether to test nano on the research agents.
   - [ ] Prompt-cache hit rate.
 - [ ] Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
 - [ ] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
