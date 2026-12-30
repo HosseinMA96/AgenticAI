@@ -81,16 +81,19 @@ async def out_of_scope(m: Routed, ctx: WorkflowContext[Never, Report]) -> None:
 
 
 class ResearchNode(Executor):
-    def __init__(self, *tools, mode: str = "router", middleware: list | None = None) -> None:
+    def __init__(self, *tools, mode: str = "router", middleware: list | None = None, model: str = MAIN_MODEL) -> None:
         """tools: extra tools such as the edgar MCP. The single-agent baseline had edgar, so the
         fair comparison passes it too; leaving it out is a separate variant (TODO, Measure).
         mode: "router" = one analyst, the Router's label sets reasoning (D31);
               "handoff" = quick hands off to deep, the model decides (D36);
               "makerchecker" = analyst and a critic loop in a group chat;
-              "concurrent" = 3 analysts, plain-code vote (D37)."""
+              "concurrent" = 3 analysts, plain-code vote (D37).
+        model: the analyst's model, "router" mode only."""
         super().__init__(id="research")
-        self.tools, self.mode, self.middleware = tools, mode, middleware
-        self.agent = build_analyst(*tools, middleware=middleware) if mode == "router" else None
+        if model != MAIN_MODEL and mode != "router":
+            raise ValueError("another research model only works with mode='router'")  # else its cost would be priced wrong
+        self.tools, self.mode, self.middleware, self.model = tools, mode, middleware, model
+        self.agent = build_analyst(*tools, middleware=middleware, model=model) if mode == "router" else None
 
     @handler
     async def first(self, m: Routed, ctx: WorkflowContext[Draft]) -> None:
@@ -126,7 +129,7 @@ class ResearchNode(Executor):
             effort = ANALYSIS_REASONING if m.route.label == "analysis" else None
             response = await ask(self.agent, m.question.doc_name, prompt, reasoning=effort)
             answer, who = response.value, ""
-        step = _step("research", MAIN_MODEL, response).model_copy(update={
+        step = _step("research", self.model, response).model_copy(update={
             "detail": who, "limit_hit": limit_hit(response), "unread_citations": unread_citations(answer.citations, response)})
         await ctx.send_message(Draft(routed=m, answer=answer, attempt=attempt, steps=[*steps, step]))
 
@@ -186,7 +189,7 @@ class ReportNode(Executor):
 
 
 def build_workflow(*research_tools, research: str = "router", checkpoint_storage: FileCheckpointStorage | None = None,
-                   budget: RunBudget | None = None):
+                   budget: RunBudget | None = None, research_model: str = MAIN_MODEL):
     """research: see ResearchNode. With handoff, the Router still blocks oos.
     budget: one RunBudget shared by every agent in the graph, so it sees the whole question's
     spend (D39, D46 layer 3). Build one workflow (and one budget) per question: its clock starts
@@ -196,7 +199,7 @@ def build_workflow(*research_tools, research: str = "router", checkpoint_storage
     # The loop guard is outside the filing check, so asking for the same wrong filing again is a repeat too (D59).
     mw = [*CALL_LOG, *(budget.middleware() if budget else []), *LOOP_GUARD, check_filing]
     router, verifier = RouterNode(middleware=mw), VerifierNode(middleware=mw)
-    research = ResearchNode(*research_tools, mode=research, middleware=mw)
+    research = ResearchNode(*research_tools, mode=research, middleware=mw, model=research_model)
     human, report = HumanReviewNode(), ReportNode()
     return (
         WorkflowBuilder(start_executor=router, name="finsight", checkpoint_storage=checkpoint_storage,

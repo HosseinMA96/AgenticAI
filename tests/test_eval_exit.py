@@ -9,7 +9,7 @@ ROW = {"doc_name": "ADOBE_2017_10K", "question": "q?"}
 
 
 def fake_build(behaviour):
-    def build(*tools, research="router", budget=None):
+    def build(*tools, budget=None, **_):
         async def run(q):
             await behaviour(budget)
         return SimpleNamespace(run=run)

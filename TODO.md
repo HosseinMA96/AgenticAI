@@ -188,7 +188,8 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] Verifier: 20 correct answers and 20 with a planted mistake (`python -m evals.verifier_test numbers`).
     - [x] Verifier: planted mistakes in written answers (`python -m evals.verifier_test written`).
     - [x] Decide the Verifier's model: gpt-5.4 (D60).
-    - [ ] ⏩ **NEXT** Decide whether to test nano on the research agents.
+    - [x] Research: nano on all 42 dev questions (`--workflow --research-model gpt-5.4-nano`, leaderboard row `workflow-nano-research`).
+    - [ ] ⏩ **NEXT** Decide the Research model: gpt-5.4, nano, or nano first and gpt-5.4 when the Verifier rejects.
   - [ ] Prompt-cache hit rate.
 - [ ] Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
 - [ ] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.

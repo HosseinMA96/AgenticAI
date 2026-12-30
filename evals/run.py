@@ -73,7 +73,7 @@ async def run_agent(agent: Agent, row: dict):
     }
 
 
-async def run_workflow(tools: list, row: dict, research: str = "router"):
+async def run_workflow(tools: list, row: dict, research: str = "router", research_model: str = MAIN_MODEL):
     """One question through the workflow graph. Returns (Answer or None if oos, metrics).
     A fresh workflow per question (and per 429 retry): one workflow object runs one question at a time."""
     q = Question(doc_name=row["doc_name"], question=row["question"])
@@ -87,7 +87,7 @@ async def run_workflow(tools: list, row: dict, research: str = "router"):
         # D46 layer 4: the timeout sits outside the run, so it works even if a call hangs and no
         # budget check ever gets its turn. It cancels at the next await; our calls are all async.
         # A blocking (sync) call couldn't be interrupted this way: that would need a separate process.
-        return await asyncio.wait_for(build_workflow(*tools, research=research, budget=budget).run(q), RUN_HARD_TIMEOUT_S)
+        return await asyncio.wait_for(build_workflow(*tools, research=research, budget=budget, research_model=research_model).run(q), RUN_HARD_TIMEOUT_S)
 
     try:
         result = await with_retry(attempt)
@@ -254,17 +254,18 @@ def summarize(rows: list[dict]) -> dict:
 
 
 async def main(split: str, limit: int | None, config: str, prompt: str, search_mode: str, page_format: str, memory: bool,
-               workflow: bool = False, edgar: bool = True, research: str = "router") -> None:
+               workflow: bool = False, edgar: bool = True, research: str = "router",
+               research_model: str = MAIN_MODEL, concurrency: int = CONCURRENCY) -> None:
     if split != "dev":
         # CLAUDE.md: test runs only at the end of week 5, with the user's explicit OK each time.
         if input(f"Run the held-out '{split}' split? Type yes: ") != "yes":
             return
     rows = [json.loads(l) for l in (SPLITS / f"{split}.jsonl").read_text().splitlines()][:limit]
-    sem = asyncio.Semaphore(CONCURRENCY)
+    sem = asyncio.Semaphore(concurrency)
     async with edgar_stdio() as edgar_tool:
         if workflow:
             # The workflow uses the config defaults for prompt, search and pages; only edgar can be switched off.
-            run = lambda row: run_workflow([edgar_tool] if edgar else [], row, research)
+            run = lambda row: run_workflow([edgar_tool] if edgar else [], row, research, research_model)
         else:
             # A fresh store per run: never the saved episodes file, so every eval starts empty (D29).
             store = InMemoryEpisodeStore() if memory else None
@@ -285,7 +286,7 @@ async def main(split: str, limit: int | None, config: str, prompt: str, search_m
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     (EVALS / "results").mkdir(exist_ok=True)
     out_file = EVALS / "results" / f"{stamp}_{config}.json"
-    out_file.write_text(json.dumps({"config": config, "workflow": workflow, "edgar": edgar, "research": research, "prompt": prompt, "search_mode": search_mode, "page_format": page_format, "memory": memory, "split": split, "summary": summary, "rows": results}, indent=1))
+    out_file.write_text(json.dumps({"config": config, "workflow": workflow, "edgar": edgar, "research": research, "research_model": research_model, "prompt": prompt, "search_mode": search_mode, "page_format": page_format, "memory": memory, "split": split, "summary": summary, "rows": results}, indent=1))
 
     board = EVALS / "leaderboard.md"
     if not board.exists():
@@ -319,5 +320,9 @@ if __name__ == "__main__":
     p.add_argument("--workflow", action="store_true", help="run the week-3 workflow graph instead of the single analyst")
     p.add_argument("--no-edgar", action="store_true", help="with --workflow: leave the edgar MCP tool out of Research")
     p.add_argument("--research", default="router", choices=["router", "handoff", "makerchecker", "concurrent"], help="with --workflow: Research variant (D36)")
+    p.add_argument("--research-model", default=MAIN_MODEL, choices=[MAIN_MODEL, CHEAP_MODEL], help="with --workflow: the analyst's model")
+    p.add_argument("--concurrency", type=int, default=CONCURRENCY, help="questions at once; raise it only when most calls are nano")
     a = p.parse_args()
-    asyncio.run(main(a.split, a.limit, a.config, a.prompt, a.search_mode, a.page_format, a.memory, a.workflow, not a.no_edgar, a.research))
+    if a.research_model != MAIN_MODEL and not a.workflow:
+        p.error("--research-model needs --workflow")
+    asyncio.run(main(a.split, a.limit, a.config, a.prompt, a.search_mode, a.page_format, a.memory, a.workflow, not a.no_edgar, a.research, a.research_model, a.concurrency))

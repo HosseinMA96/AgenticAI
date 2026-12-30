@@ -4,7 +4,7 @@ from pathlib import Path
 
 from agent_framework import Agent, AgentResponse, MCPStdioTool, MCPStreamableHTTPTool, add_usage_details
 
-from finsight.config import PAGE_FORMAT, SEARCH_MODE
+from finsight.config import MAIN_MODEL, PAGE_FORMAT, SEARCH_MODE
 from finsight.evidence import unread_citations
 from finsight.llm import AGENT_DEFAULTS, get_client
 from finsight.memory.episodes import EpisodeStore, EpisodicMemory
@@ -37,12 +37,12 @@ def edgar_http(url: str = "http://127.0.0.1:8000/mcp") -> MCPStreamableHTTPTool:
 
 def build_analyst(
     *extra_tools, prompt: str = "analyst", search_mode: Mode = SEARCH_MODE, page_format: str = PAGE_FORMAT,
-    memory: EpisodeStore | None = None, middleware: list | None = None,
+    memory: EpisodeStore | None = None, middleware: list | None = None, model: str = MAIN_MODEL,
 ) -> Agent:
     """prompt: a file name in prompts/ without .md; search_mode: see D25. Both let eval configs swap one thing.
     memory: an episode store to inject past Q→A for the same company (D29); None = no episodic memory."""
     return Agent(
-        client=get_client(),
+        client=get_client(model),
         name="analyst",
         instructions=(_PROMPTS / f"{prompt}.md").read_text(),
         tools=[make_search_filings(search_mode, page_format), render_page, calculator, *extra_tools],
