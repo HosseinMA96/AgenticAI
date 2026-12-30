@@ -81,24 +81,36 @@ async def out_of_scope(m: Routed, ctx: WorkflowContext[Never, Report]) -> None:
 
 
 class ResearchNode(Executor):
-    def __init__(self, *tools, mode: str = "router", middleware: list | None = None, model: str = MAIN_MODEL) -> None:
+    def __init__(self, *tools, mode: str = "router", middleware: list | None = None, model: str = MAIN_MODEL,
+                 retry_model: str | None = None) -> None:
         """tools: extra tools such as the edgar MCP. The single-agent baseline had edgar, so the
         fair comparison passes it too; leaving it out is a separate variant (TODO, Measure).
         mode: "router" = one analyst, the Router's label sets reasoning (D31);
               "handoff" = quick hands off to deep, the model decides (D36);
               "makerchecker" = analyst and a critic loop in a group chat;
               "concurrent" = 3 analysts, plain-code vote (D37).
-        model: the analyst's model, "router" mode only."""
+        model: the analyst's model, "router" mode only.
+        retry_model: answers instead when `model` was rejected or gave an invalid answer; None = the same model."""
         super().__init__(id="research")
-        if model != MAIN_MODEL and mode != "router":
+        retry_model = retry_model or model
+        if (model, retry_model) != (MAIN_MODEL, MAIN_MODEL) and mode != "router":
             raise ValueError("another research model only works with mode='router'")  # else its cost would be priced wrong
-        self.tools, self.mode, self.middleware, self.model = tools, mode, middleware, model
-        self.agent = build_analyst(*tools, middleware=middleware, model=model) if mode == "router" else None
+        self.tools, self.mode, self.middleware, self.model, self.retry_model = tools, mode, middleware, model, retry_model
+        # One analyst per model; the same one twice when the models are equal.
+        self.agents = {m: build_analyst(*tools, middleware=middleware, model=m) for m in {model, retry_model}} if mode == "router" else {}
 
     @handler
     async def first(self, m: Routed, ctx: WorkflowContext[Draft]) -> None:
         with only_filing(m.question.doc_name):
-            await self._attempt(m, m.question.question, 1, m.steps, ctx)
+            try:
+                await self._attempt(m, m.question.question, 1, m.steps, ctx, self.model)
+            except ChatClientException as e:
+                # The cheap model broke Answer's rules, so there is nothing to verify: go straight to the
+                # stronger one. Still attempt 1, so a rejection gets its usual retry.
+                # The broken call's cost is in the RunBudget but not in the steps: no response, no usage.
+                if self.retry_model == self.model or not isinstance(e.__cause__, ValidationError):
+                    raise
+                await self._attempt(m, m.question.question, 1, m.steps, ctx, self.retry_model)
 
     @handler  # MAF picks the handler by message type: a Checked arriving here is a retry
     async def retry(self, c: Checked, ctx: WorkflowContext[Draft]) -> None:
@@ -107,7 +119,7 @@ class ResearchNode(Executor):
                   "Look at the evidence again and answer.")
         try:
             with only_filing(m.question.doc_name):
-                await self._attempt(m, prompt, 2, c.steps, ctx)
+                await self._attempt(m, prompt, 2, c.steps, ctx, self.retry_model)
         except ChatClientException as e:
             # Criticism can rattle the model into an answer that breaks Answer's rules (e.g. "not found"
             # plus a value; dev run workflow-edgar-r1, financebench_id_00591). A broken retry shouldn't
@@ -116,7 +128,8 @@ class ResearchNode(Executor):
                 raise
             await ctx.send_message(Draft(routed=m, answer=c.draft.answer, attempt=2, steps=c.steps))
 
-    async def _attempt(self, m: Routed, prompt: str, attempt: int, steps: list[Step], ctx: WorkflowContext[Draft]) -> None:
+    async def _attempt(self, m: Routed, prompt: str, attempt: int, steps: list[Step], ctx: WorkflowContext[Draft],
+                       model: str) -> None:
         if self.mode == "handoff":
             # A fresh handoff workflow per attempt: its conversation is per-run state.
             answer, response, who = await ask_handoff(build_handoff(*self.tools, middleware=self.middleware), m.question.doc_name, prompt)
@@ -127,9 +140,9 @@ class ResearchNode(Executor):
         else:
             # The one place the label changes the path: analysis gets reasoning, lookup doesn't (D31).
             effort = ANALYSIS_REASONING if m.route.label == "analysis" else None
-            response = await ask(self.agent, m.question.doc_name, prompt, reasoning=effort)
+            response = await ask(self.agents[model], m.question.doc_name, prompt, reasoning=effort)
             answer, who = response.value, ""
-        step = _step("research", self.model, response).model_copy(update={
+        step = _step("research", model, response).model_copy(update={
             "detail": who, "limit_hit": limit_hit(response), "unread_citations": unread_citations(answer.citations, response)})
         await ctx.send_message(Draft(routed=m, answer=answer, attempt=attempt, steps=[*steps, step]))
 
@@ -189,7 +202,7 @@ class ReportNode(Executor):
 
 
 def build_workflow(*research_tools, research: str = "router", checkpoint_storage: FileCheckpointStorage | None = None,
-                   budget: RunBudget | None = None, research_model: str = MAIN_MODEL):
+                   budget: RunBudget | None = None, research_model: str = MAIN_MODEL, retry_model: str | None = None):
     """research: see ResearchNode. With handoff, the Router still blocks oos.
     budget: one RunBudget shared by every agent in the graph, so it sees the whole question's
     spend (D39, D46 layer 3). Build one workflow (and one budget) per question: its clock starts
@@ -199,7 +212,7 @@ def build_workflow(*research_tools, research: str = "router", checkpoint_storage
     # The loop guard is outside the filing check, so asking for the same wrong filing again is a repeat too (D59).
     mw = [*CALL_LOG, *(budget.middleware() if budget else []), *LOOP_GUARD, check_filing]
     router, verifier = RouterNode(middleware=mw), VerifierNode(middleware=mw)
-    research = ResearchNode(*research_tools, mode=research, middleware=mw, model=research_model)
+    research = ResearchNode(*research_tools, mode=research, middleware=mw, model=research_model, retry_model=retry_model)
     human, report = HumanReviewNode(), ReportNode()
     return (
         WorkflowBuilder(start_executor=router, name="finsight", checkpoint_storage=checkpoint_storage,

@@ -133,6 +133,46 @@ def test_a_broken_retry_keeps_the_first_answer(stubs):
     assert (report.status, report.attempts, report.answer.value) == ("verified", 2, 0.83)
 
 
+def escalating(monkeypatch, first_is_broken=False):
+    """nano first, gpt-5.4 on the retry. Returns (workflow, the model of each ask)."""
+    used = []
+    monkeypatch.setattr(wf, "build_analyst", lambda *a, model, **k: model)  # the "agent" is just its model name
+
+    async def ask(agent, doc, prompt, reasoning=None):
+        used.append(agent)
+        if first_is_broken and len(used) == 1:
+            try:
+                Answer(reasoning="r", found=False, answer="none", value=1.0, unit="x", citations=[1], confidence="low")
+            except ValidationError as v:
+                raise ChatClientException("failed to complete the prompt") from v
+        return fake(answer())
+
+    monkeypatch.setattr(wf, "ask", ask)
+    return wf.build_workflow(research_model=wf.CHEAP_MODEL, retry_model=wf.MAIN_MODEL), used
+
+
+def test_a_rejected_cheap_answer_goes_to_the_main_model(stubs, monkeypatch):
+    stubs["supported"] = [False, True]
+    workflow, used = escalating(monkeypatch)
+    report = run(workflow, message=Q).get_outputs()[-1]
+    assert used == [wf.CHEAP_MODEL, wf.MAIN_MODEL]
+    # Each step is priced with the model that really ran.
+    assert [st.model for st in report.steps if st.agent == "research"] == used
+
+
+def test_an_accepted_cheap_answer_never_reaches_the_main_model(stubs, monkeypatch):
+    workflow, used = escalating(monkeypatch)
+    assert run(workflow, message=Q).get_outputs()[-1].status == "verified"
+    assert used == [wf.CHEAP_MODEL]
+
+
+def test_an_invalid_cheap_answer_goes_straight_to_the_main_model(stubs, monkeypatch):
+    workflow, used = escalating(monkeypatch, first_is_broken=True)
+    report = run(workflow, message=Q).get_outputs()[-1]
+    assert used == [wf.CHEAP_MODEL, wf.MAIN_MODEL]
+    assert (report.status, report.attempts) == ("verified", 1)
+
+
 def test_handoff_without_a_valid_answer_becomes_not_found():
     # Lesson w3_step2 --break: the run can end on plain text ("I'm handing this off...") with no tool call.
     # That must not pass as an answer.

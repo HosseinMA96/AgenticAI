@@ -1047,3 +1047,29 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 **Learned:** the numbers test alone would have convinced us to switch. Test a cheaper model on the hardest part of the job, not only the easy part.
 
 **Limits:** small sets, and Claude wrote the mistakes, so trust the gap between the models more than the exact rates.
+
+## D61 — Research stays on gpt-5.4 (2026-12-30)
+
+**Problem:** Research is the biggest part of the bill: $1.69 of the $2.24 for 42 questions. Could nano do it, alone or with gpt-5.4 as a backup?
+
+**Test:** all 42 dev questions, one run per option.
+
+| | Accuracy | Verified but wrong | Cost for 42 | Median time |
+|---|---|---|---|---|
+| **A. gpt-5.4** (`workflow-failsafe`) | 95% | 2 | $2.24 | 14 s |
+| B. nano (`workflow-nano-research`) | 76% | 4 | $0.54 | 24 s |
+| C. nano first, gpt-5.4 when the answer is rejected or invalid (`workflow-nano-escalate`) | 86% | 5 | $0.81 | 25 s |
+
+**Choice:** A (user's call). C saves about 3.4¢ per question, but it got 4 questions wrong that A got right, and none the other way round. It is also slower.
+
+**Learned:** escalation is only as good as the check that triggers it. In C, gpt-5.4 stepped in on 8 questions and got 5 right; 3 other wrong nano answers were approved, so it never saw them.
+
+**Kept:** `--research-model` and `--retry-model` in `evals/run.py`, for later experiments. The defaults are unchanged.
+
+**Limits:**
+- One run each, so the exact gaps could shift. Some written-answer misses are close calls by the judge.
+- A ran before the loop guard (D59); B and C ran with it.
+- Two searches in C failed with "Server disconnected"; whether that changed an answer is unknown.
+- When nano's first answer is invalid, the cost of that call is missing from C's total (2 questions, a small amount).
+
+**Revisit if** volume gets high, or the Verifier gets better at catching a cheap model's mistakes.

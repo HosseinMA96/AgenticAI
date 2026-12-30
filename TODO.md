@@ -184,13 +184,14 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] 🏗️ Loop guard: refuse repeats, then take the tools away (`src/finsight/middleware/loop.py`, D59).
 - [ ] Cost analysis:
   - [x] $/question per architecture, from saved runs (`python -m evals.cost`, `evals/cost.md`).
-  - [ ] nano vs gpt-5.4 per role (paid runs: estimate first).
+  - [x] nano vs gpt-5.4 per role (paid runs: estimate first).
     - [x] Verifier: 20 correct answers and 20 with a planted mistake (`python -m evals.verifier_test numbers`).
     - [x] Verifier: planted mistakes in written answers (`python -m evals.verifier_test written`).
     - [x] Decide the Verifier's model: gpt-5.4 (D60).
     - [x] Research: nano on all 42 dev questions (`--workflow --research-model gpt-5.4-nano`, leaderboard row `workflow-nano-research`).
-    - [ ] ⏩ **NEXT** Decide the Research model: gpt-5.4, nano, or nano first and gpt-5.4 when the Verifier rejects.
-  - [ ] Prompt-cache hit rate.
+    - [x] Research: nano first, gpt-5.4 when rejected or invalid, on all 42 dev questions (`--research-model gpt-5.4-nano --retry-model gpt-5.4`, leaderboard row `workflow-nano-escalate`).
+    - [x] Decide the Research model: gpt-5.4 (D61).
+  - [ ] ⏩ **NEXT** Prompt-cache hit rate.
 - [ ] Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
 - [ ] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
 - [ ] Decisions to discuss:
