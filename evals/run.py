@@ -19,6 +19,7 @@ from pathlib import Path
 import openai
 from agent_framework import Agent
 
+from evals.cache_log import CacheLogBudget
 from evals.judge import judge_answer, judge_citation
 from evals.scorers import citation_hit, numbers_match, parse_number
 from finsight.agents.analyst import ask, build_analyst, edgar_stdio
@@ -74,16 +75,18 @@ async def run_agent(agent: Agent, row: dict):
 
 
 async def run_workflow(tools: list, row: dict, research: str = "router", research_model: str = MAIN_MODEL,
-                       retry_model: str | None = None):
+                       retry_model: str | None = None, cache_key: bool = False):
     """One question through the workflow graph. Returns (Answer or None if oos, metrics).
     A fresh workflow per question (and per 429 retry): one workflow object runs one question at a time."""
     q = Question(doc_name=row["doc_name"], question=row["question"])
-    budgets: list[RunBudget] = []
+    budgets: list[CacheLogBudget] = []
 
     async def attempt():
         # D49: a fresh budget and clock per 429 retry, so quota waits never count against the agent.
         # (Production would want one total cap per request across retries; see D49.)
-        budget = RunBudget.per_question()
+        budget = CacheLogBudget.per_question()
+        if cache_key:
+            budget.use_cache_key()
         budgets.append(budget)
         # D46 layer 4: the timeout sits outside the run, so it works even if a call hangs and no
         # budget check ever gets its turn. It cancels at the next await; our calls are all async.
@@ -94,7 +97,7 @@ async def run_workflow(tools: list, row: dict, research: str = "router", researc
     try:
         result = await with_retry(attempt)
     except (BudgetExceeded, TimeoutError) as e:
-        return None, stopped("budget" if isinstance(e, BudgetExceeded) else "timeout", str(e), budgets[-1])
+        return None, stopped("budget" if isinstance(e, BudgetExceeded) else "timeout", str(e), budgets[-1]) | {"calls": budgets[-1].calls}
     if requests := result.get_request_info_events():
         # D35: no human in an eval. Score what the human would have seen; don't resume with a made-up decision.
         c = requests[0].data.checked
@@ -131,6 +134,7 @@ async def run_workflow(tools: list, row: dict, research: str = "router", researc
         "confidence": answer.confidence if answer else None,  # D41: does "low" predict wrong?
         "review_reason": review_reason,
         "exit_reason": exit_reason(status),
+        "calls": budgets[-1].calls,  # every model call, for evals/cache.py
     }
 
 
@@ -258,7 +262,8 @@ def summarize(rows: list[dict]) -> dict:
 
 async def main(split: str, limit: int | None, config: str, prompt: str, search_mode: str, page_format: str, memory: bool,
                workflow: bool = False, edgar: bool = True, research: str = "router",
-               research_model: str = MAIN_MODEL, concurrency: int = CONCURRENCY, retry_model: str | None = None) -> None:
+               research_model: str = MAIN_MODEL, concurrency: int = CONCURRENCY, retry_model: str | None = None,
+               cache_key: bool = False) -> None:
     if split != "dev":
         # CLAUDE.md: test runs only at the end of week 5, with the user's explicit OK each time.
         if input(f"Run the held-out '{split}' split? Type yes: ") != "yes":
@@ -268,7 +273,7 @@ async def main(split: str, limit: int | None, config: str, prompt: str, search_m
     async with edgar_stdio() as edgar_tool:
         if workflow:
             # The workflow uses the config defaults for prompt, search and pages; only edgar can be switched off.
-            run = lambda row: run_workflow([edgar_tool] if edgar else [], row, research, research_model, retry_model)
+            run = lambda row: run_workflow([edgar_tool] if edgar else [], row, research, research_model, retry_model, cache_key)
         else:
             # A fresh store per run: never the saved episodes file, so every eval starts empty (D29).
             store = InMemoryEpisodeStore() if memory else None
@@ -289,7 +294,7 @@ async def main(split: str, limit: int | None, config: str, prompt: str, search_m
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     (EVALS / "results").mkdir(exist_ok=True)
     out_file = EVALS / "results" / f"{stamp}_{config}.json"
-    out_file.write_text(json.dumps({"config": config, "workflow": workflow, "edgar": edgar, "research": research, "research_model": research_model, "retry_model": retry_model, "prompt": prompt, "search_mode": search_mode, "page_format": page_format, "memory": memory, "split": split, "summary": summary, "rows": results}, indent=1))
+    out_file.write_text(json.dumps({"config": config, "workflow": workflow, "edgar": edgar, "research": research, "research_model": research_model, "retry_model": retry_model, "cache_key": cache_key, "prompt": prompt, "search_mode": search_mode, "page_format": page_format, "memory": memory, "split": split, "summary": summary, "rows": results}, indent=1))
 
     board = EVALS / "leaderboard.md"
     if not board.exists():
@@ -326,7 +331,10 @@ if __name__ == "__main__":
     p.add_argument("--research-model", default=MAIN_MODEL, choices=[MAIN_MODEL, CHEAP_MODEL], help="with --workflow: the analyst's model")
     p.add_argument("--retry-model", choices=[MAIN_MODEL, CHEAP_MODEL], help="with --workflow: answers when the research model is rejected or invalid; default: the same model")
     p.add_argument("--concurrency", type=int, default=CONCURRENCY, help="questions at once; raise it only when most calls are nano")
+    p.add_argument("--cache-key", action="store_true", help="with --workflow: send prompt_cache_key, one per question and agent")
     a = p.parse_args()
+    if a.cache_key and not a.workflow:
+        p.error("--cache-key needs --workflow")
     if (a.research_model != MAIN_MODEL or a.retry_model) and not a.workflow:
         p.error("--research-model and --retry-model need --workflow")
-    asyncio.run(main(a.split, a.limit, a.config, a.prompt, a.search_mode, a.page_format, a.memory, a.workflow, not a.no_edgar, a.research, a.research_model, a.concurrency, a.retry_model))
+    asyncio.run(main(a.split, a.limit, a.config, a.prompt, a.search_mode, a.page_format, a.memory, a.workflow, not a.no_edgar, a.research, a.research_model, a.concurrency, a.retry_model, a.cache_key))
