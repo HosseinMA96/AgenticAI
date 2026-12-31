@@ -33,6 +33,8 @@ def label(message) -> str:
         text = str(c.result)
         if text.startswith("[Removed"):  # masked, see w4_step13_masking.py
             return "NOTE"
+        if text.startswith("Not run"):  # refused by a guard, see w4_step15_note_guard.py
+            return "REFUSED"
         return "PAGES" + ",".join(p.split("]")[0] for p in text.split("[page ")[1:]) if "[page " in text else "result"
     if message.role == "user":
         return "QUESTION"
@@ -54,7 +56,8 @@ class Watch:
         return changed
 
 
-async def run(title: str, strategy=None, extra_rule: str = "", schema: bool = True, tools: tuple = ()) -> str:
+async def run(title: str, strategy=None, extra_rule: str = "", schema: bool = True, tools: tuple = (),
+              middleware: tuple = ()) -> str:
     watch, calls = Watch(strategy), []
 
     @chat_middleware
@@ -62,7 +65,7 @@ async def run(title: str, strategy=None, extra_rule: str = "", schema: bool = Tr
         await call_next()
         calls.append(dict(context.result.usage_details))
 
-    agent = build_analyst(*tools, middleware=[record])
+    agent = build_analyst(*tools, middleware=[*middleware, record])
     agent.compaction_strategy, agent.tokenizer = watch, TOKENIZER
     try:
         # One tool call per turn: two searches at once would be one group, kept or dropped together.

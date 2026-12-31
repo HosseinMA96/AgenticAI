@@ -199,7 +199,10 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] 📘 Truncation, and what it throws away (`lessons/w4_step12_truncation.py`).
   - [x] 📘 Observation masking, and why the facts must survive (`lessons/w4_step13_masking.py`).
   - [x] 📘 Notes through a tool, so the facts survive masking even with the `Answer` schema (`lessons/w4_step14_save_note.py`).
-  - [ ] ⏩ **NEXT** 📘 Rolling summary.
+  - [ ] Two free checks on the notes (user's idea, for BCDR):
+    - [x] 📘 Guard 1: no new search until the last one is noted (`lessons/w4_step15_note_guard.py`).
+    - [ ] ⏩ **NEXT** 📘 Guard 2: the number in a note must appear on the page it names.
+  - [ ] 📘 Rolling summary.
   - [ ] 📘 Sub-agent summary.
   - [ ] 🏗️ Decide whether FinSight needs any of them, with numbers.
 - [ ] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
