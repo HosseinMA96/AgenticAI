@@ -195,7 +195,12 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] 📘 Cached share per model call, and one line that breaks it (`lessons/w4_step11_prompt_cache.py`).
     - [x] Log what each call could have reused, then all 42 dev questions 3 times with and 3 times without `prompt_cache_key` (`python -m evals.cache`).
     - [x] 🏗️ Send `prompt_cache_key` in the workflow (`src/finsight/middleware/cache_key.py`, D62).
-- [ ] ⏩ **NEXT** Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
+- [ ] Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
+  - [x] 📘 Truncation, and what it throws away (`lessons/w4_step12_truncation.py`).
+  - [ ] ⏩ **NEXT** 📘 Observation masking.
+  - [ ] 📘 Rolling summary.
+  - [ ] 📘 Sub-agent summary.
+  - [ ] 🏗️ Decide whether FinSight needs any of them, with numbers.
 - [ ] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
 - [ ] Decisions to discuss:
   - What to trace and what never to log.
