@@ -27,7 +27,8 @@ def label(message) -> str:
     """A short name for one message."""
     c = message.contents[0]
     if c.type == "function_call":
-        return f"call:{c.name}({c.arguments[-45:-2]})" if c.name == "search_filings" else f"call:{c.name}"
+        return f"call:{c.name}({c.arguments[-45:-2]})" if c.name == "search_filings" else \
+            f"SAVED {c.arguments}" if c.name == "save_note" else f"call:{c.name}"
     if c.type == "function_result":
         text = str(c.result)
         if text.startswith("[Removed"):  # masked, see w4_step13_masking.py
@@ -53,7 +54,7 @@ class Watch:
         return changed
 
 
-async def run(title: str, strategy=None, extra_rule: str = "", schema: bool = True) -> str:
+async def run(title: str, strategy=None, extra_rule: str = "", schema: bool = True, tools: tuple = ()) -> str:
     watch, calls = Watch(strategy), []
 
     @chat_middleware
@@ -61,7 +62,7 @@ async def run(title: str, strategy=None, extra_rule: str = "", schema: bool = Tr
         await call_next()
         calls.append(dict(context.result.usage_details))
 
-    agent = build_analyst(middleware=[record])
+    agent = build_analyst(*tools, middleware=[record])
     agent.compaction_strategy, agent.tokenizer = watch, TOKENIZER
     try:
         # One tool call per turn: two searches at once would be one group, kept or dropped together.
