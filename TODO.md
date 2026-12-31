@@ -182,7 +182,7 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] 🏗️ Decide which layers FinSight gets: patterns only (D58).
   - [x] 📘 An agent stuck on one tool call (`lessons/w4_step10_loop.py`).
   - [x] 🏗️ Loop guard: refuse repeats, then take the tools away (`src/finsight/middleware/loop.py`, D59).
-- [ ] Cost analysis:
+- [x] Cost analysis:
   - [x] $/question per architecture, from saved runs (`python -m evals.cost`, `evals/cost.md`).
   - [x] nano vs gpt-5.4 per role (paid runs: estimate first).
     - [x] Verifier: 20 correct answers and 20 with a planted mistake (`python -m evals.verifier_test numbers`).
@@ -191,10 +191,11 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] Research: nano on all 42 dev questions (`--workflow --research-model gpt-5.4-nano`, leaderboard row `workflow-nano-research`).
     - [x] Research: nano first, gpt-5.4 when rejected or invalid, on all 42 dev questions (`--research-model gpt-5.4-nano --retry-model gpt-5.4`, leaderboard row `workflow-nano-escalate`).
     - [x] Decide the Research model: gpt-5.4 (D61).
-  - [ ] Prompt-cache hit rate.
+  - [x] Prompt-cache hit rate.
     - [x] 📘 Cached share per model call, and one line that breaks it (`lessons/w4_step11_prompt_cache.py`).
-    - [ ] ⏩ **NEXT** 🏗️ Decide whether our 30% is worth improving, and if so fix it and measure again on a few dev questions.
-- [ ] Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
+    - [x] Log what each call could have reused, then all 42 dev questions 3 times with and 3 times without `prompt_cache_key` (`python -m evals.cache`).
+    - [x] 🏗️ Send `prompt_cache_key` in the workflow (`src/finsight/middleware/cache_key.py`, D62).
+- [ ] ⏩ **NEXT** Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
 - [ ] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
 - [ ] Decisions to discuss:
   - What to trace and what never to log.

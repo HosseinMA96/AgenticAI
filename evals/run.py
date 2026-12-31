@@ -75,7 +75,7 @@ async def run_agent(agent: Agent, row: dict):
 
 
 async def run_workflow(tools: list, row: dict, research: str = "router", research_model: str = MAIN_MODEL,
-                       retry_model: str | None = None, cache_key: bool = False):
+                       retry_model: str | None = None, cache_key: bool = True):
     """One question through the workflow graph. Returns (Answer or None if oos, metrics).
     A fresh workflow per question (and per 429 retry): one workflow object runs one question at a time."""
     q = Question(doc_name=row["doc_name"], question=row["question"])
@@ -85,13 +85,12 @@ async def run_workflow(tools: list, row: dict, research: str = "router", researc
         # D49: a fresh budget and clock per 429 retry, so quota waits never count against the agent.
         # (Production would want one total cap per request across retries; see D49.)
         budget = CacheLogBudget.per_question()
-        if cache_key:
-            budget.use_cache_key()
         budgets.append(budget)
         # D46 layer 4: the timeout sits outside the run, so it works even if a call hangs and no
         # budget check ever gets its turn. It cancels at the next await; our calls are all async.
         # A blocking (sync) call couldn't be interrupted this way: that would need a separate process.
-        workflow = build_workflow(*tools, research=research, budget=budget, research_model=research_model, retry_model=retry_model)
+        workflow = build_workflow(*tools, research=research, budget=budget, research_model=research_model, retry_model=retry_model,
+                                  cache_keys=cache_key)
         return await asyncio.wait_for(workflow.run(q), RUN_HARD_TIMEOUT_S)
 
     try:
@@ -263,7 +262,7 @@ def summarize(rows: list[dict]) -> dict:
 async def main(split: str, limit: int | None, config: str, prompt: str, search_mode: str, page_format: str, memory: bool,
                workflow: bool = False, edgar: bool = True, research: str = "router",
                research_model: str = MAIN_MODEL, concurrency: int = CONCURRENCY, retry_model: str | None = None,
-               cache_key: bool = False) -> None:
+               cache_key: bool = True) -> None:
     if split != "dev":
         # CLAUDE.md: test runs only at the end of week 5, with the user's explicit OK each time.
         if input(f"Run the held-out '{split}' split? Type yes: ") != "yes":
@@ -331,10 +330,10 @@ if __name__ == "__main__":
     p.add_argument("--research-model", default=MAIN_MODEL, choices=[MAIN_MODEL, CHEAP_MODEL], help="with --workflow: the analyst's model")
     p.add_argument("--retry-model", choices=[MAIN_MODEL, CHEAP_MODEL], help="with --workflow: answers when the research model is rejected or invalid; default: the same model")
     p.add_argument("--concurrency", type=int, default=CONCURRENCY, help="questions at once; raise it only when most calls are nano")
-    p.add_argument("--cache-key", action="store_true", help="with --workflow: send prompt_cache_key, one per question and agent")
+    p.add_argument("--no-cache-key", action="store_true", help="with --workflow: leave prompt_cache_key out (D62)")
     a = p.parse_args()
-    if a.cache_key and not a.workflow:
-        p.error("--cache-key needs --workflow")
+    if a.no_cache_key and not a.workflow:
+        p.error("--no-cache-key needs --workflow")
     if (a.research_model != MAIN_MODEL or a.retry_model) and not a.workflow:
         p.error("--research-model and --retry-model need --workflow")
-    asyncio.run(main(a.split, a.limit, a.config, a.prompt, a.search_mode, a.page_format, a.memory, a.workflow, not a.no_edgar, a.research, a.research_model, a.concurrency, a.retry_model, a.cache_key))
+    asyncio.run(main(a.split, a.limit, a.config, a.prompt, a.search_mode, a.page_format, a.memory, a.workflow, not a.no_edgar, a.research, a.research_model, a.concurrency, a.retry_model, not a.no_cache_key))

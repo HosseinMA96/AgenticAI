@@ -7,7 +7,6 @@ COULD have reused: the size of the longest earlier call, in the same question, t
 import hashlib
 import json
 import time
-import uuid
 
 from agent_framework import ChatContext, chat_middleware
 
@@ -42,19 +41,12 @@ class CacheLogBudget(RunBudget):
     def __init__(self, **limits) -> None:
         super().__init__(**limits)
         self.calls: list[dict] = []
-        self.key: str | None = None
         self._seen: list[tuple[list[str], int]] = []
-
-    def use_cache_key(self) -> None:
-        """Also send prompt_cache_key, one per question and agent, so Azure can route its calls together."""
-        self.key = uuid.uuid4().hex[:16]
 
     def middleware(self) -> list:
         @chat_middleware
         async def record(context: ChatContext, call_next) -> None:
             now, started = pieces(context), time.monotonic()
-            if self.key:
-                context.options = {**(context.options or {}), "prompt_cache_key": f"{self.key}-{current_agent.get()}"}
             await call_next()
             u = getattr(context.result, "usage_details", None) or {}
             tokens = u.get("input_token_count") or 0

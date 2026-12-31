@@ -36,6 +36,7 @@ from finsight.config import ANALYSIS_REASONING, CHEAP_MODEL, MAIN_MODEL, RUN_HAR
 from finsight.evidence import unread_citations
 from finsight.limits import limit_hit
 from finsight.middleware.budget import BudgetExceeded, RunBudget
+from finsight.middleware.cache_key import cache_key
 from finsight.middleware.filing import check_filing, only_filing
 from finsight.middleware.log import CALL_LOG, show_calls
 from finsight.middleware.loop import LOOP_GUARD
@@ -202,15 +203,17 @@ class ReportNode(Executor):
 
 
 def build_workflow(*research_tools, research: str = "router", checkpoint_storage: FileCheckpointStorage | None = None,
-                   budget: RunBudget | None = None, research_model: str = MAIN_MODEL, retry_model: str | None = None):
+                   budget: RunBudget | None = None, research_model: str = MAIN_MODEL, retry_model: str | None = None, cache_keys: bool = True):
     """research: see ResearchNode. With handoff, the Router still blocks oos.
     budget: one RunBudget shared by every agent in the graph, so it sees the whole question's
     spend (D39, D46 layer 3). Build one workflow (and one budget) per question: its clock starts
-    when the budget is made."""
+    when the budget is made.
+    cache_keys: send prompt_cache_key (D62); off only to measure without it."""
     # One list, the same object everywhere. The log goes first (outermost), so it also sees calls the budget stops (D53).
     # The guards come after the budget, so refused calls still count against it and can't loop for free (D56).
     # The loop guard is outside the filing check, so asking for the same wrong filing again is a repeat too (D59).
-    mw = [*CALL_LOG, *(budget.middleware() if budget else []), *LOOP_GUARD, check_filing]
+    mw = [*CALL_LOG, *(budget.middleware() if budget else []), *LOOP_GUARD, check_filing,
+          *([cache_key()] if cache_keys else [])]
     router, verifier = RouterNode(middleware=mw), VerifierNode(middleware=mw)
     research = ResearchNode(*research_tools, mode=research, middleware=mw, model=research_model, retry_model=retry_model)
     human, report = HumanReviewNode(), ReportNode()

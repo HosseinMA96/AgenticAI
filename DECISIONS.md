@@ -1073,3 +1073,32 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 - When nano's first answer is invalid, the cost of that call is missing from C's total (2 questions, a small amount).
 
 **Revisit if** volume gets high, or the Verifier gets better at catching a cheap model's mistakes.
+
+## D62 — Send `prompt_cache_key` in the workflow (2026-12-30)
+
+**Problem:** the December 14 baseline had only 30% of its input cached. Is that normal, or are we paying full price for text Azure has already seen?
+
+**How we measured:** Azure reports how many tokens *were* cached, not how many *could* have been. The eval now works out the second number for each model call: the size of the longest earlier call in the same question that this call starts with (`evals/cache_log.py`). All 42 dev questions, 3 runs each way, alternating.
+
+| 3 runs each | Reusable tokens reused | Complete misses | Correct | Cost per question |
+|---|---|---|---|---|
+| A. No key | 90% (94, 85, 91) | 19 of 397 | 116/126 | 3.63¢ |
+| **B. One key per question and agent** | 97% (97, 95, 98) | 9 of 401 | 114/126 | 3.59¢ |
+
+**Choice:** B (user's call). Misses cost 0.24¢ per question without the key and 0.08¢ with it, so it saves about 0.16¢ (4%). It is a few lines, and we saw no downside.
+
+**How:** `src/finsight/middleware/cache_key.py`, on every agent in the workflow. The key is a random id plus the agent's name, with no user data in it. `--no-cache-key` in `evals/run.py` leaves it out.
+
+**Learned:**
+- Caching is automatic; the key only helps related calls reach the same server.
+- A low cached share isn't always a miss: a first read can never be cached. Compare with what could have been reused.
+- The cache matches from the start of the prompt, so one changing line at the top (a clock) loses everything below it (`lessons/w4_step11_prompt_cache.py`).
+- 30% was not our normal rate: all six runs had 51-59% of their input cached. We don't know why the old run was lower.
+
+**Limits:**
+- The cached price for gpt-5.4 is an assumption (`pricing.py`).
+- Total cost moves more with the number of searches than with the key, so the 3.63¢ vs 3.59¢ gap proves nothing by itself.
+- One question in the third B run failed with a connection error. It counts as wrong, with no cost.
+- The single analyst (`agents/analyst.py` on its own) doesn't send the key.
+
+**Check again after compaction:** rewriting old messages changes the start of the prompt, which breaks the cache.

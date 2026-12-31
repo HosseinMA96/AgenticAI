@@ -15,10 +15,9 @@ class TwoTurns(FunctionInvocationLayer, ChatMiddlewareLayer, BaseChatClient):
 
     def __init__(self) -> None:
         super().__init__()
-        self.model, self.keys = "gpt-5.4", []
+        self.model = "gpt-5.4"
 
     async def _inner_get_response(self, *, messages, stream, options, **kwargs):
-        self.keys.append(options.get("prompt_cache_key"))
         done = any(c.type == "function_result" for m in messages for c in m.contents)
         content = Content.from_text("ok") if done else Content.from_function_call(call_id="c1", name="look", arguments={})
         return ChatResponse(messages=[Message(role="assistant", contents=[content])],
@@ -30,26 +29,16 @@ def look() -> str:
     return "page"
 
 
-def _run(budget: CacheLogBudget) -> TwoTurns:
-    client = TwoTurns()
-    agent = Agent(client=client, name="analyst", instructions="x", tools=[look],
+def _run(budget: CacheLogBudget) -> None:
+    agent = Agent(client=TwoTurns(), name="analyst", instructions="x", tools=[look],
                   middleware=[*CALL_LOG, *budget.middleware()])
     asyncio.run(agent.run("go"))
-    return client
 
 
 def test_the_second_call_could_reuse_the_first():
     budget = CacheLogBudget.per_question()
-    client = _run(budget)
+    _run(budget)
     assert [c["reusable"] for c in budget.calls] == [0, 1920]  # 2,000 rounded down to a step of 128
-    assert client.keys == [None, None]
-
-
-def test_the_key_is_sent_and_stays_the_same_within_a_question():
-    budget = CacheLogBudget.per_question()
-    budget.use_cache_key()
-    keys = _run(budget).keys
-    assert keys[0] and keys[0] == keys[1] and len(keys[0]) <= 64
 
 
 def test_a_changed_start_or_a_short_call_leaves_nothing_to_reuse():
