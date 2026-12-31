@@ -30,8 +30,14 @@ def label(message) -> str:
         return f"call:{c.name}({c.arguments[-45:-2]})" if c.name == "search_filings" else f"call:{c.name}"
     if c.type == "function_result":
         text = str(c.result)
+        if text.startswith("[Removed"):  # masked, see w4_step13_masking.py
+            return "NOTE"
         return "PAGES" + ",".join(p.split("]")[0] for p in text.split("[page ")[1:]) if "[page " in text else "result"
-    return "QUESTION" if message.role == "user" else c.type
+    if message.role == "user":
+        return "QUESTION"
+    if c.type != "text":
+        return c.type
+    return f"FIRST {len(c.text):,} CHARS" if c.text.startswith("[Tool results") else f'WROTE "{c.text[:160]}"'
 
 
 class Watch:
@@ -47,7 +53,7 @@ class Watch:
         return changed
 
 
-async def run(title: str, strategy=None) -> str:
+async def run(title: str, strategy=None, extra_rule: str = "", schema: bool = True) -> str:
     watch, calls = Watch(strategy), []
 
     @chat_middleware
@@ -59,8 +65,10 @@ async def run(title: str, strategy=None) -> str:
     agent.compaction_strategy, agent.tokenizer = watch, TOKENIZER
     try:
         # One tool call per turn: two searches at once would be one group, kept or dropped together.
-        r = await agent.run(QUESTION, options={"response_format": Answer, "allow_multiple_tool_calls": False})
-        answer = f"{r.value.value}  (found={r.value.found})  {r.value.answer}"
+        options = {"allow_multiple_tool_calls": False} | ({"response_format": Answer} if schema else {})
+        r = await agent.run(QUESTION + extra_rule, options=options)
+        answer = (f"{r.value.value}  (found={r.value.found}, pages {r.value.citations})  {r.value.reasoning}"
+                  if schema else r.messages[-1].text)
     except Exception as e:
         answer = f"{type(e).__name__}: {str(e)[:200]}"
     lines = [f"\n{title}"]

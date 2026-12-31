@@ -197,8 +197,8 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] 🏗️ Send `prompt_cache_key` in the workflow (`src/finsight/middleware/cache_key.py`, D62).
 - [ ] Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
   - [x] 📘 Truncation, and what it throws away (`lessons/w4_step12_truncation.py`).
-  - [ ] ⏩ **NEXT** 📘 Observation masking.
-  - [ ] 📘 Rolling summary.
+  - [x] 📘 Observation masking, and why the facts must survive (`lessons/w4_step13_masking.py`).
+  - [ ] ⏩ **NEXT** 📘 Rolling summary.
   - [ ] 📘 Sub-agent summary.
   - [ ] 🏗️ Decide whether FinSight needs any of them, with numbers.
 - [ ] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
