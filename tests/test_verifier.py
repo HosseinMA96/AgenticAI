@@ -40,3 +40,8 @@ def test_skips_pages_outside_the_filing(fake_pages):
 
 def test_verdict_shape():
     assert Verdict(check="ok", supported=True, problem=None).supported
+
+
+def test_shows_the_method_when_there_is_one(fake_pages):
+    assert "Method: a / b" in verifier.verifier_input("X_2022_10K", "Ratio?", answer(method="a / b"))
+    assert "Method" not in verifier.verifier_input("X_2022_10K", "Revenue?", answer())

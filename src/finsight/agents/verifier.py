@@ -31,6 +31,8 @@ def verifier_input(doc_name: str, question: str, answer: Answer) -> str:
     pages = load_pages(doc_name)
     cited = "\n\n".join(f"[page {n}]\n{pages[n - 1]}" for n in sorted(set(answer.citations)) if 1 <= n <= len(pages))
     claim = answer.answer + (f"\nValue: {answer.value} {answer.unit or ''}".rstrip() if answer.value is not None else "")
+    if answer.method:  # a claim like the answer itself, so it gets checked too (D68)
+        claim += f"\nMethod: {answer.method}"
     return f"Filing: {doc_name}\n\nQuestion: {question}\n\nAnswer: {claim}\n\nCited pages:\n\n{cited}"
 
 

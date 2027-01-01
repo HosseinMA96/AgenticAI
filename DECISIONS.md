@@ -1218,7 +1218,15 @@ Compaction mostly cuts the cached part, text that is sent again: about 7% of the
 
 **Enforced in code:** `_method_missing` in `orchestration/workflow.py`. Calculator used but no method: rejected without a model call, then the normal retry, then a human. Tested offline only.
 
+**Checked by the Verifier:** it now sees the method, and its prompt says the formula must produce the answer's figures; any common formula is fine. `evals/method_test.py`, 8 correct saved answers, each with its own method and with a planted wrong one:
+
+| | Before | After |
+|---|---|---|
+| Right method rejected | 0 of 8 | 0 of 8 |
+| Wrong method rejected | 0 of 8 | 8 of 8 |
+
 **Limits:**
+- The planted formulas were clearly wrong, one round only, and no full dev run with this change yet.
+- `method` is free text from the analyst, like `answer`. We hide `reasoning` from the Verifier so a poisoned excuse can't get in (D30, D32); this opens a small way around that.
 - It can't see sums done without the calculator.
-- It checks that a formula is there, not that it is right. The Verifier doesn't see the field yet (`TODO.md`).
 - A calculator used only for a side check also needs a method, which could cost an unneeded retry.
