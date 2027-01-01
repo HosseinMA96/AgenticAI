@@ -2,7 +2,7 @@
 
 The working log for five failed dev questions: one at a time, slowly, with the user. It is also the failure table for the Week 4 acceptance check.
 
-**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2 is done: an ambiguous question; the analyst now names its measure and checks another (D65). Next: question 3, Boeing production rates.
+**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2 is done: an ambiguous question; the analyst now names its measure and checks another (D65). Question 3 is done: two pages seem to disagree, and the reference uses only one (D66). Next: question 4, CVS legal battles.
 
 ## How we look at each one
 1. What did the agent answer, and what does the reference say?
@@ -21,7 +21,7 @@ Six full dev runs from 2026-12-30 (`cache-plain-r1..r3`, `cache-key-r1..r3`). Ro
 |---|---|---|---|---|---|
 | 1 | `financebench_id_00585` Boeing: 2022 effective tax rate compared with 2021 | 0/6 (6/6 after the fix) | The grading: our answer matched the filing | The reference has both signs reversed | Not an agent failure (reference) |
 | 2 | `financebench_id_00790` CVS: capital-intensive in 2022? | 0/6 (still wrong after the rule) | Choosing how to measure it | No agreed definition, and no instruction for that | Ambiguous question, not a clear agent failure; the missing rule was 1 (instructions) |
-| 3 | `financebench_id_00494` Boeing: production rate changes for 2023 | 3/6 | | | |
+| 3 | `financebench_id_00494` Boeing: production rate changes for 2023 | 3/6 | Two runs: what to say about the 777X. One run: Azure connection error | Pages 9 and 34 seem to disagree; the reference uses only page 9 | Mostly not an agent failure (reference, infrastructure); plain-r2 left the conflict out |
 | 4 | `financebench_id_01107` CVS: ongoing legal battles | 4/6 | | | |
 | 5 | `financebench_id_00799` Amcor: quick ratio 2023 compared with 2022 | 5/6 | | | |
 
@@ -63,7 +63,19 @@ Also 5/6, not picked: `01028` American Express geographies, `00678` Boeing gross
 - **Passed:** plain-r1, key-r2, plain-r3, and `measure-rule-full`. All say the 777X is expected to resume in 2023.
 - **User's reading of the two pages:** paused. Agreed answer style: report both pages and say they seem to disagree.
 - **Did plain-r2 never find page 9, or leave it out?** Can't be proven: the eval saves tool names only, not the search words or the pages returned, and eval runs aren't traced. Most likely it read the page: in 7 of 7 test searches page 9 came back in the top 3 (the agent sees 3), and that run made 7 searches over 2 attempts.
-- **Gap found:** save search words and returned pages in each eval row. Proposed to the user, not built.
+- **Gap found and closed:** each eval row now has `tool_log`: every tool call with its arguments and the pages it returned (`evidence.tool_log`).
+- **Three new runs with it** (`toollog-r1..r3`, 14¢): page 9 came back in all 8 searches. All three answers reported both pages on the 777X, without a rule for it. r1 and r3 passed; r2 failed because it added "no specific 2023 monthly 777X rate is clearly forecast".
+- **Conflict rule tried (user's call):** "If two pages seem to disagree on something the answer depends on, report what each one says, with its page number. Don't silently pick one." Same question, 6 runs each (`toollog-r1..r6` without, `conflict-rule-r1..r6` with, 63¢ for all 12). Page 9 was read in all 12.
+
+  | | Without | With |
+  |---|---|---|
+  | Reports both pages on the 777X | 6/6 | 4/6 |
+  | Names the page numbers in the text | 1/6 | 4/6 |
+  | Goes on to doubt the 2023 restart or rate | 3/6 | 0/6 |
+  | Judged correct | 3/6 | 2/6 |
+
+- **So:** the rule didn't make the agent report the conflict more often. Reporting it honestly often costs the point: 7 of the 10 answers that did were failed, because the reference ignores page 34.
+- **Decision (D66):** drop the rule, keep the tool log. No full dev run. The reference stays: the filing doesn't clearly prove it wrong (D64). One more case for the Week 5 judge work.
 
 ## Hints for the others
 

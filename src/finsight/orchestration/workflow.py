@@ -33,7 +33,7 @@ from finsight.agents.analyst import ask, build_analyst, edgar_stdio
 from finsight.agents.router import build_router, route
 from finsight.agents.verifier import build_verifier, verify
 from finsight.config import ANALYSIS_REASONING, CHEAP_MODEL, MAIN_MODEL, RUN_HARD_TIMEOUT_S
-from finsight.evidence import unread_citations
+from finsight.evidence import tool_log, unread_citations
 from finsight.limits import limit_hit
 from finsight.middleware.budget import BudgetExceeded, RunBudget
 from finsight.middleware.cache_key import cache_key
@@ -144,7 +144,8 @@ class ResearchNode(Executor):
             response = await ask(self.agents[model], m.question.doc_name, prompt, reasoning=effort)
             answer, who = response.value, ""
         step = _step("research", model, response).model_copy(update={
-            "detail": who, "limit_hit": limit_hit(response), "unread_citations": unread_citations(answer.citations, response)})
+            "detail": who, "limit_hit": limit_hit(response), "unread_citations": unread_citations(answer.citations, response),
+            "tool_log": tool_log(response)})
         await ctx.send_message(Draft(routed=m, answer=answer, attempt=attempt, steps=[*steps, step]))
 
 

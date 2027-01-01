@@ -1163,3 +1163,17 @@ Compaction mostly cuts the cached part, text that is sent again: about 7% of the
 **Limits:** one run, so a small change either way wouldn't show. The other patterns that read `analyst.md` (maker-checker, concurrent, handoff) were not run again.
 
 **For BCDR:** prefer C. The team can define its own terms and give them to the agent.
+
+## D66 — No rule for pages that disagree; save every search in the eval (2026-12-31)
+
+**Problem:** two pages of Boeing's filing seem to disagree about the 777X (`00494`). One run cited only one side and was approved. We couldn't tell whether it had read the other page, because the eval saved tool names only.
+
+**Kept:** `tool_log` in every eval row: each tool call's arguments and the page numbers it returned (`src/finsight/evidence.py`). No extra model calls.
+
+**Tried and dropped (user's call):** an analyst rule to report both pages when they disagree. Same question, 6 runs each way: both pages reported in 6/6 without the rule and 4/6 with it; judged correct 3/6 and 2/6. Too few runs to call it harmful, but no sign of the gain we wanted, so we skipped the full dev run.
+
+**Learned:**
+- Test a prompt rule on the failing question first. It is cheap, and can save a full run.
+- Accuracy can punish honesty: 7 of the 10 answers that reported both pages were marked wrong.
+
+**Revisit if** the tool log shows answers leaving out a conflict they had read. For BCDR, test this on its own documents.

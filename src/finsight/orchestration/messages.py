@@ -19,6 +19,7 @@ class Step(BaseModel):
     detail: str = ""  # e.g. which handoff agents answered: "quick" or "quick→deep"
     usage: dict = Field(default_factory=dict)  # MAF usage_details
     tools_used: list[str] = Field(default_factory=list)
+    tool_log: list[dict] = Field(default_factory=list)  # evidence.tool_log: arguments and pages, for debugging
     limit_hit: bool = False  # D5
     unread_citations: list[int] = Field(default_factory=list)  # D30
 

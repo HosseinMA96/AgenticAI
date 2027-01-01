@@ -25,7 +25,7 @@ from evals.scorers import citation_hit, numbers_match, parse_number
 from finsight.agents.analyst import ask, build_analyst, edgar_stdio
 from finsight.config import CHEAP_MODEL, MAIN_MODEL, PAGE_FORMAT, RUN_HARD_TIMEOUT_S, SEARCH_MODE
 from finsight.dataset import SPLITS
-from finsight.evidence import unread_citations
+from finsight.evidence import tool_log, unread_citations
 from finsight.limits import count_tool_calls, limit_hit
 from finsight.memory.episodes import InMemoryEpisodeStore
 from finsight.middleware.budget import BudgetExceeded, RunBudget
@@ -67,6 +67,7 @@ async def run_agent(agent: Agent, row: dict):
         "tool_calls": count_tool_calls(response),
         # Which tools, in order: shows MCP vs local use, and later feeds trajectory metrics (week 5).
         "tools_used": [c.name for m in response.messages for c in m.contents if c.type == "function_call"],
+        "tool_log": [{"attempt": 1, **t} for t in tool_log(response)],
         "limit_hit": limit_hit(response),
         "unread_citations": unread_citations(response.value.citations, response),  # D30: cited but never read
         "usage": usage,
@@ -118,6 +119,7 @@ async def run_workflow(tools: list, row: dict, research: str = "router", researc
     return answer, {
         "tool_calls": sum(len(st.tools_used) for st in research_steps),
         "tools_used": [t for st in research_steps for t in st.tools_used],
+        "tool_log": [{"attempt": n, **t} for n, st in enumerate(research_steps, 1) for t in st.tool_log],
         "limit_hit": any(st.limit_hit for st in research_steps),
         "unread_citations": research_steps[-1].unread_citations if research_steps else [],
         "usage": usage,
