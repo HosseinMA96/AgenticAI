@@ -131,6 +131,16 @@ Also 5/6, not picked: `01028` American Express geographies, `00678` Boeing gross
 - **Eval problem found:** the first `method-full` run crashed and saved nothing. Its output had been thrown away, so the cause is unknown. In the code, an error in the judge stopped the whole run, and results were only saved at the end. Both fixed: an answer that can't be graded is kept and left out of the accuracy (`score_errors`), and each row is saved as it finishes (`.partial.jsonl`, deleted after a clean run).
 - **Decision (D68):** keep the field, for transparency and not for accuracy. The workflow now rejects an answer that used the calculator but gives no method.
 
+## Why does the Verifier reject first answers?
+
+Full dev run `verifier-method-full` (2027-01-01, $1.77 with the judge): 41/42, only CVS `00790` wrong. 5 questions needed a retry (2 to 6 before), 2 went to a human. Every verdict is now saved, so we can read the reasons.
+
+- **All 5 first rejections are about opinion or description, none about a wrong figure.** `00438` Adobe, `00684` Amcor, `00723` and `00720` American Express, `00678` Boeing. In 4 of the 5 the rejected sentence says whether the metric is useful; in `00723` it calls AmEx a "bank holding company".
+- **The questions ask for that opinion** ("if this isn't a useful metric, say so and explain why"). The Verifier's prompt says a written answer "says nothing the pages don't back up". The two instructions conflict. Book label 1 (instructions).
+- **The new code check misfired once:** `00720`, attempt 2. The agent used the calculator, but the answer gives only figures read from the page, so there was no formula to state. It went to a human for that.
+- Amcor `00799` passed first time in this run, so we still haven't seen why it is often rejected.
+- **Next:** decide how the Verifier should treat an opinion the question asks for; then the misfire.
+
 ## Lessons for BCDR
 
 - **Need something every time? Make it a required field, not a prompt line.** If a report must always list certain things, give the output its own field, such as `other_matters`, so code can check that it's filled in. A prompt line is a request; a required field is much harder to skip. (From question 4: with a line asking the agent to name the other lawsuits, 1 of 6 answers still named none and another missed one.) Tried in question 5 with `Answer.method`: filled in for 23 of 23 answers that used the calculator (D68). Code can check that the field is filled in, not that the list is complete.

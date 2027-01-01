@@ -224,8 +224,10 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] 🏗️ Enforce it in code: calculator used but no `method` = rejected, with the normal retry.
     - [x] 🏗️ Show `method` to the Verifier, so the formula gets checked: 8 of 8 wrong formulas caught, 0 of 8 right ones rejected (`evals/method_test.py`).
     - [x] 🏗️ Make the eval crash-proof: a judge error affects one question only, and each result is saved as it finishes.
-    - [ ] ⏩ 🏗️ Save every Verifier verdict in the eval results, not only the last, so we can see why first attempts are rejected.
-    - [ ] Full dev run with the Verifier change, after the eval is crash-proof.
+    - [x] 🏗️ Save every Verifier verdict in the eval results, not only the last, so we can see why first attempts are rejected.
+    - [x] Full dev run with the Verifier change, after the eval is crash-proof: 41/42, 5 retries.
+    - [ ] ⏩ Decide: how should the Verifier treat an opinion the question asks for? All 5 first rejections were about that kind of sentence.
+    - [ ] 🏗️ The `method` check sent a fine answer to a human (`00720`): fix the misfire.
 - [ ] Decisions to discuss:
   - What to trace and what never to log.
   - Middleware vs logic inside the agent.

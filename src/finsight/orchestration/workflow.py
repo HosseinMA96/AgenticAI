@@ -163,6 +163,7 @@ class VerifierNode(Executor):
     @handler
     async def check(self, d: Draft, ctx: WorkflowContext[Checked]) -> None:
         q, steps = d.routed.question, d.steps
+        step = Step(agent="verifier", model=MAIN_MODEL, detail="code check")  # replaced below if the model is called
         if not d.answer.citations:  # nothing to check, so no model call; it fails like any unsupported answer
             verdict = Verdict(check="No cited pages.", supported=False,
                               problem="The answer cites no pages. Find the pages that state it.")
@@ -171,7 +172,8 @@ class VerifierNode(Executor):
                               problem="You used the calculator but left `method` empty. State the formula you used.")
         else:
             response = await verify(self.agent, q.doc_name, q.question, d.answer)
-            verdict, steps = response.value, [*steps, _step("verifier", MAIN_MODEL, response)]
+            verdict, step = response.value, _step("verifier", MAIN_MODEL, response)
+        steps = [*steps, step.model_copy(update={"checked_answer": d.answer.answer, "verdict": verdict})]
         await ctx.send_message(Checked(draft=d, verdict=verdict, steps=steps))
 
 

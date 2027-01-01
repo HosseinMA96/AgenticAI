@@ -22,6 +22,9 @@ class Step(BaseModel):
     tool_log: list[dict] = Field(default_factory=list)  # evidence.tool_log: arguments and pages, for debugging
     limit_hit: bool = False  # D5
     unread_citations: list[int] = Field(default_factory=list)  # D30
+    # Verifier steps only. The retry replaces the answer and the verdict, so this keeps what was rejected and why.
+    checked_answer: str = ""
+    verdict: Verdict | None = None
 
 
 class Question(BaseModel):

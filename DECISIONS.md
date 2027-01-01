@@ -1226,7 +1226,8 @@ Compaction mostly cuts the cached part, text that is sent again: about 7% of the
 | Wrong method rejected | 0 of 8 | 8 of 8 |
 
 **Limits:**
-- The planted formulas were clearly wrong, one round only, and no full dev run with this change yet.
+- The planted formulas were clearly wrong, and tested in one round only.
+- One full dev run with both checks: 41/42, 5 retries (2 to 6 before).
 - `method` is free text from the analyst, like `answer`. We hide `reasoning` from the Verifier so a poisoned excuse can't get in (D30, D32); this opens a small way around that.
 - It can't see sums done without the calculator.
-- A calculator used only for a side check also needs a method, which could cost an unneeded retry.
+- A calculator used only for a side check also needs a method, which could cost an unneeded retry. Happened in that run: `00720` went to a human for it.

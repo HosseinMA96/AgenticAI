@@ -89,6 +89,8 @@ def test_one_failure_retries_with_the_problem(stubs):
     assert (report.status, report.attempts) == ("verified", 2)
     assert [st.agent for st in report.steps] == ["router", "research", "verifier", "research", "verifier"]
     assert "wrong year" in stubs["asks"][1][0]  # the retry prompt carries the Verifier's problem
+    # The rejection is still there after the retry passed.
+    assert [(st.checked_answer, st.verdict.problem) for st in report.steps if st.verdict] == [("0.83", "wrong year"), ("0.83", None)]
 
 
 def test_two_failures_pause_for_a_human_then_resume(stubs, tmp_path):
@@ -155,6 +157,7 @@ def test_calculated_without_a_method_is_sent_back_without_a_verifier_call(stubs,
     assert (report.status, report.attempts, report.answer.method) == ("verified", 2, "ratio = a / b")
     assert stubs["verifies"] == 1  # only the second answer reached the model
     assert "`method`" in prompts[1]
+    assert [st.detail for st in report.steps if st.verdict] == ["code check", ""]  # rejections by code are kept too
 
 
 def test_calculated_without_a_method_twice_goes_to_a_human(stubs, monkeypatch):
