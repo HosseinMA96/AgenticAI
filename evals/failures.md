@@ -152,7 +152,22 @@ Full dev run `verifier-method-full` (2027-01-01, $1.77 with the judge): 41/42, o
 - The one still rejected (`00684`) reads as if Amcor's management prefers Adjusted EBIT margin, which the pages don't say. A fair rejection.
 - **Decision (D69):** drop the rule. Each saved verdict now has the pages the answer cited, so the next full run can confirm or rule out missing citations.
 - **Misfire fixed:** the `method` check runs on the first attempt only, so it can cost a retry but never a human review.
-- **Next:** a full dev run, to see whether rejected facts were on pages read but not cited.
+- **Full dev run with citations saved** (`citations-full`, $1.85 with the judge): 38/42, 7 questions retried, 3 sent to a human. `method` was given in 26 of 26 answers that used the calculator.
+
+  | Question | Why the first answer was rejected | First answer graded | Final answer graded |
+  |---|---|---|---|
+  | `00438` Adobe margin | opinion: why the metric is useful | right | right |
+  | `00799` Amcor quick ratio | opinion: how central the metric is | wrong (same 0.53 and 0.57 as the final) | right |
+  | `00215` Verizon capital-intensive | judgement: no threshold in the filing | right | right |
+  | `00790` CVS capital-intensive | judgement: no benchmark in the filing | wrong | wrong, to a human |
+  | `00723` AmEx margin | suggests better metrics the cited pages don't name | right | right |
+  | `00517` Boeing categories over 20% | read "categories" as business segments | right | **wrong**, to a human |
+  | `00494` Boeing production rates | pages 9 and 34 disagree | right | **wrong**, to a human |
+
+- **Missing citations don't explain these.** At most one fits in part: for `00723`, credit losses are on pages it read but didn't cite, and return on equity wasn't found on any page it read by a word search.
+- **Opinion and judgement are the biggest group** (4 of 7, plus `00723` in part). So the first explanation, conflicting instructions, looks right after all, and D69 was decided on a weak test: old rejected answers, with more pages than the Verifier normally sees.
+- **In this run the retry did harm:** it turned two right answers wrong, and fixed none in substance (`00799` is the judge grading the same figures differently).
+- **Next:** test the judgement rule again on these 7 answers, with the pages they really cited.
 
 ## Lessons for BCDR
 
