@@ -54,6 +54,17 @@ Also 5/6, not picked: `01028` American Express geographies, `00678` Boeing gross
 - **Full dev run with the rule** (`measure-rule-full`, one run, $1.72 with the judge): 40/42. The six earlier runs scored 37 to 41, counting Boeing with the corrected reference. Tool calls 4.3 per question (3.4 to 4.0 before), cost $1.67 (average $1.52, highest $1.73). Verizon passed; CVS still says "no" and went to a human.
 - **Decision (D65):** keep the rule. The reference stays as it is, because the filing doesn't prove it wrong (D64).
 
+## 3. Boeing production rates (`00494`): evidence so far
+
+- **Reference:** increases for the 737, 777X and 787 (page 9).
+- **Filing, page 9:** 787 to 5 per month in 2023; 737 gradually up; 777X "currently paused and is expected to resume in 2023".
+- **Filing, page 34:** "we decided to pause production of the 777X-9 during 2022 and 2023". So the two pages seem to disagree about the 777X.
+- **Failed runs:** key-r1 read both pages and said no reliable 777X increase; the Verifier rejected it twice and it went to a human. Plain-r2 didn't cite page 9 and only said 777X was paused. Key-r3 was an Azure connection error.
+- **Passed:** plain-r1, key-r2, plain-r3, and `measure-rule-full`. All say the 777X is expected to resume in 2023.
+- **User's reading of the two pages:** paused. Agreed answer style: report both pages and say they seem to disagree.
+- **Did plain-r2 never find page 9, or leave it out?** Can't be proven: the eval saves tool names only, not the search words or the pages returned, and eval runs aren't traced. Most likely it read the page: in 7 of 7 test searches page 9 came back in the top 3 (the agent sees 3), and that run made 7 searches over 2 attempts.
+- **Gap found:** save search words and returned pages in each eval row. Proposed to the user, not built.
+
 ## Hints for the others
 
 - **2 (`00790`):** we say no, because yearly spending on equipment is small next to revenue. The reference says yes, because return on assets is low (1.82%). A question of judgement.

@@ -214,6 +214,8 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] 2. CVS capital-intensive (`00790`, 0/6): no agreed definition, so the model picked its own measure.
     - [x] 🏗️ Analyst rule for terms with no single definition: name the measure, check another. Full dev run 40/42, inside the normal range (D65). Found on the way: the judge can grade the same text differently.
   - [ ] ⏩ 3. Boeing production rates (`00494`, 3/6).
+    - [ ] 🏗️ Save each search's words and returned pages in the eval results, so we can tell "never found" from "read and left out".
+    - [ ] Decide: does the analyst need a rule for pages that disagree?
   - [ ] 4. CVS legal battles (`01107`, 4/6).
   - [ ] 5. Amcor quick ratio (`00799`, 5/6).
 - [ ] Decisions to discuss:
