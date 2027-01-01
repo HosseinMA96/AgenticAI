@@ -174,6 +174,15 @@ async def score_one(run, row: dict) -> dict:
         "citations": answer.citations,
         "gold_pages": row["evidence_pages"],
     }
+    try:
+        return out | await grade(row, answer)
+    except Exception as e:  # the judge failed, not the agent: keep the paid answer, leave it out of accuracy
+        return out | {"score_error": repr(e), "correct": False, "citation_hit": False, "citation_supported": False}
+
+
+async def grade(row: dict, answer) -> dict:
+    """Correctness and citations for one answer."""
+    out: dict = {}
     judge_cost = 0.0
 
     # Correctness: numbers in code, written answers by the judge (D14).
@@ -219,14 +228,19 @@ def summarize_workflow(rows: list[dict]) -> dict:
         # D41: if "low" is right less often than "high", the model's self-report carries signal.
         "by_confidence": {lvl: {"n": len(rs), "accuracy": _rate(rs)} for lvl in ("high", "medium", "low")
                           if (rs := [r for r in ok if r.get("confidence") == lvl])},
-        "verified_but_wrong": sum(r["status"] == "verified" and not r["correct"] for r in ok),
+        "verified_but_wrong": sum(r["status"] == "verified" and not r["correct"] for r in _graded(ok)),
         "cost_by_agent": {a: sum(r["cost_by_agent"].get(a, 0.0) for r in ok) for a in sorted(agents)},
         # Handoff only: who answered the first attempt, and how that lines up with the Router's label.
         "handled_by_vs_route": dict(Counter(f"{r['route']}:{r['handled_by'][0]}" for r in ok if r.get("handled_by"))),
     }
 
 
+def _graded(rows: list[dict]) -> list[dict]:
+    return [r for r in rows if "score_error" not in r]
+
+
 def _rate(rows: list[dict]) -> float | None:
+    rows = _graded(rows)
     return sum(r["correct"] for r in rows) / len(rows) if rows else None
 
 
@@ -235,18 +249,18 @@ def _pct(x: float | None) -> str:
 
 
 def summarize(rows: list[dict]) -> dict:
-    n = len(rows)
+    n, graded = len(rows), _graded(rows)
     lat = sorted(r["latency_s"] for r in rows)
     tok = lambda key: sum((r["usage"] or {}).get(key) or 0 for r in rows)
     by_type = {t: [r for r in rows if r["answer_type"] == t] for t in ("numeric", "text")}
     return {
         "n": n,
-        "accuracy": sum(r["correct"] for r in rows) / n,
+        "accuracy": _rate(rows) or 0.0,
         # None, not 0%, when a run has no questions of that type (e.g. a small --limit).
         "accuracy_numeric": _rate(by_type["numeric"]),
         "accuracy_text": _rate(by_type["text"]),
-        "citation_hit": sum(r["citation_hit"] for r in rows) / n,
-        "citation_supported": sum(r["citation_supported"] for r in rows) / n,
+        "citation_hit": sum(r["citation_hit"] for r in graded) / max(1, len(graded)),
+        "citation_supported": sum(r["citation_supported"] for r in graded) / max(1, len(graded)),
         "tokens_in": tok("input_token_count"),
         "tokens_cached": tok("cache_read_input_token_count"),
         "tokens_out": tok("output_token_count"),
@@ -256,6 +270,7 @@ def summarize(rows: list[dict]) -> dict:
         "latency_p95_s": lat[min(n - 1, round(0.95 * (n - 1)))],
         "tool_calls_avg": sum(r["tool_calls"] for r in rows) / n,
         "errors": sum("error" in r for r in rows),
+        "score_errors": n - len(graded),  # answered but not graded, so not in the accuracy or citation numbers
         "limit_hits": sum(r.get("limit_hit", False) for r in rows),
         # D46/D48: on a normal run, "budget" and "timeout" should be 0.
         "exit_reasons": dict(Counter(r["exit_reason"] for r in rows if "exit_reason" in r)),
@@ -276,6 +291,10 @@ async def main(split: str, limit: int | None, config: str, prompt: str, search_m
         if len(rows) != len(ids):
             raise SystemExit(f"Not all of {ids} are in '{split}'.")
     sem = asyncio.Semaphore(concurrency)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    (EVALS / "results").mkdir(exist_ok=True)
+    out_file = EVALS / "results" / f"{stamp}_{config}.json"
+    partial = out_file.with_suffix(".partial.jsonl")  # every row as it finishes; what's left if the run crashes
     async with edgar_stdio() as edgar_tool:
         if workflow:
             # The workflow uses the config defaults for prompt, search and pages; only edgar can be switched off.
@@ -289,7 +308,9 @@ async def main(split: str, limit: int | None, config: str, prompt: str, search_m
         async def bounded(row: dict) -> dict:
             async with sem:
                 r = await score_one(run, row)
-                print(f"{'✅' if r['correct'] else '❌'} {r['id']} {r['company']:16s} cite={'✓' if r['citation_supported'] else '✗'}")
+                with partial.open("a") as f:
+                    f.write(json.dumps(r) + "\n")
+                print(f"{'⚠️' if 'score_error' in r else '✅' if r['correct'] else '❌'} {r['id']} {r['company']:16s} cite={'✓' if r['citation_supported'] else '✗'}")
                 return r
 
         results = await asyncio.gather(*(bounded(r) for r in rows))
@@ -297,13 +318,13 @@ async def main(split: str, limit: int | None, config: str, prompt: str, search_m
     summary = summarize(results)
     if workflow:
         summary["workflow"] = summarize_workflow(results)
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    (EVALS / "results").mkdir(exist_ok=True)
-    out_file = EVALS / "results" / f"{stamp}_{config}.json"
     out_file.write_text(json.dumps({"config": config, "workflow": workflow, "edgar": edgar, "research": research, "research_model": research_model, "retry_model": retry_model, "cache_key": cache_key, "prompt": prompt, "search_mode": search_mode, "page_format": page_format, "memory": memory, "split": split, "summary": summary, "rows": results}, indent=1))
+    partial.unlink(missing_ok=True)
 
     print(json.dumps(summary, indent=1))
     print(f"\nsaved {out_file.relative_to(EVALS.parent)}")
+    if summary["score_errors"]:
+        print(f"⚠️  {summary['score_errors']} answers could not be graded (score_error) and are not in the accuracy")
     if ids:
         return  # hand-picked questions say nothing about overall accuracy, so no leaderboard row
     board = EVALS / "leaderboard.md"
