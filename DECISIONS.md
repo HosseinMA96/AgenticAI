@@ -1177,3 +1177,21 @@ Compaction mostly cuts the cached part, text that is sent again: about 7% of the
 - Accuracy can punish honesty: 7 of the 10 answers that reported both pages were marked wrong.
 
 **Revisit if** the tool log shows answers leaving out a conflict they had read. For BCDR, test this on its own documents.
+
+## D67 — No prompt line for naming what was left out (2026-12-31)
+
+**Problem:** asked about CVS's material legal battles (`01107`), the agent often names only opioids and sums up the rest as "other matters". The user wants the other lawsuits named next to CVS's claim about them.
+
+**Tried:**
+- Longer answers when a question covers several items (`Answer.answer`): all three areas named in 2/6, against 3/7 before.
+- A line in `analyst.md` to name what is left out: 4/6 on this question, but 34/42 on a full dev run, against 37 to 41 in seven earlier runs. Answers got longer, and the CVS answer in that run still left the others out.
+
+**Choice:** drop both.
+
+**Limits:** one full run, and part of the drop is probably grading noise. We didn't prove that the line causes harm, only that it shows no gain worth the risk.
+
+**Learned:**
+- A prompt line written for one question applies to all 42.
+- For BCDR, make something that must always appear a required output field, so code can check it.
+
+**Revisit** after the judge is calibrated (Week 5).

@@ -2,7 +2,7 @@
 
 The working log for five failed dev questions: one at a time, slowly, with the user. It is also the failure table for the Week 4 acceptance check.
 
-**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2 is done: an ambiguous question; the analyst now names its measure and checks another (D65). Question 3 is done: two pages seem to disagree, and the reference uses only one (D66). Next: question 4, CVS legal battles.
+**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2 is done: an ambiguous question; the analyst now names its measure and checks another (D65). Question 3 is done: two pages seem to disagree, and the reference uses only one (D66). Question 4 is done: two fixes tried, neither kept (D67). Next: question 5, Amcor quick ratio.
 
 ## How we look at each one
 1. What did the agent answer, and what does the reference say?
@@ -22,7 +22,7 @@ Six full dev runs from 2026-12-30 (`cache-plain-r1..r3`, `cache-key-r1..r3`). Ro
 | 1 | `financebench_id_00585` Boeing: 2022 effective tax rate compared with 2021 | 0/6 (6/6 after the fix) | The grading: our answer matched the filing | The reference has both signs reversed | Not an agent failure (reference) |
 | 2 | `financebench_id_00790` CVS: capital-intensive in 2022? | 0/6 (still wrong after the rule) | Choosing how to measure it | No agreed definition, and no instruction for that | Ambiguous question, not a clear agent failure; the missing rule was 1 (instructions) |
 | 3 | `financebench_id_00494` Boeing: production rate changes for 2023 | 3/6 | Two runs: what to say about the 777X. One run: Azure connection error | Pages 9 and 34 seem to disagree; the reference uses only page 9 | Mostly not an agent failure (reference, infrastructure); plain-r2 left the conflict out |
-| 4 | `financebench_id_01107` CVS: ongoing legal battles | 4/6 | | | |
+| 4 | `financebench_id_01107` CVS: ongoing legal battles | 4/6 | Writing the answer: only opioids named, the rest summed up as "other matters" | The agent counts only opioids as material; the judge grades the same kind of answer both ways | Partly reference and judge; the answer could be more complete |
 | 5 | `financebench_id_00799` Amcor: quick ratio 2023 compared with 2022 | 5/6 | | | |
 
 Also 5/6, not picked: `01028` American Express geographies, `00678` Boeing gross margin, `00216` Verizon quick ratio, `00215` Verizon capital-intensive.
@@ -76,6 +76,47 @@ Also 5/6, not picked: `01028` American Express geographies, `00678` Boeing gross
 
 - **So:** the rule didn't make the agent report the conflict more often. Reporting it honestly often costs the point: 7 of the 10 answers that did were failed, because the reference ignores page 34.
 - **Decision (D66):** drop the rule, keep the tool log. No full dev run. The reference stays: the filing doesn't clearly prove it wrong (D64). One more case for the Week 5 judge work.
+
+## 4. CVS legal battles (`01107`): evidence so far
+
+- **Reference:** yes, with three "notable" areas: usual and customary pricing, PBM (drug rebates), and controlled substances (opioids). Pages 173-174.
+- **Our answer:** yes in all 7 runs (six from 2026-12-30, plus `measure-rule-full`), always with opioids as the main matter.
+- **Failed** (plain-r3, key-r3, `measure-rule-full`): only because pricing and PBM weren't named.
+- **But key-r2 also left those two out and passed.** So the judge isn't consistent here either.
+- **Filing, page 173 (all matters):** CVS "does not believe that any of these pending matters [...] will have a material adverse effect" on its financial position. But government investigations "could be material".
+- **Filing, page 175 (opioids):** the outcome "could have a material effect". Charges of $5.2 billion and $99 million in 2022.
+- **Filing, page 173 (the other two):** both described. PBM practices are also under FTC and state investigation, so the "could be material" line may cover that one too.
+- **User's view:** opioids alone would be fine if CVS says the others aren't important, but the best answer names the other lawsuits next to CVS's claim about them.
+
+- **First guess at the cause, now looks wrong:** `Answer.answer` asks for "one or two sentences", so the agent drops the other lawsuits for space. Tested by allowing more sentences when an answer covers several items (`items-r1..r6`, 31¢):
+
+  | | Before (7 runs) | With the change |
+  |---|---|---|
+  | Names all three areas | 3/7 | 2/6 |
+  | Judged correct | 4/7 | 3/6 |
+  | Average length | 89 words | 122 words |
+
+- **More likely cause:** the agent decides only opioids are material, so it sees one item to report, and sums up the rest as "other matters". All six new answers mention CVS's claim about the rest, but four don't say what the rest are.
+- **Judge again:** items-r1 named only opioids and passed; r2, r5 and r6 did the same and failed.
+- That change was undone.
+- **Second try, aimed at the likely cause:** a line in `analyst.md`: "If you leave items out because the filing calls them less important, name them in a few words and say what the filing claims." (`named-r1..r6`, 27¢)
+
+  | | Before (7 runs) | Longer answers (6) | This line (6) |
+  |---|---|---|---|
+  | Names all three areas | 3 | 2 | 4 |
+  | Names at least one of the other two | 3 | 2 | 5 |
+  | Judged correct | 4 | 3 | 2 |
+
+- **Reading it:** the behaviour moved the right way, but 6 runs are too few to be sure.
+- **Judge:** r1 and r2 named all three and failed for "omitting" two of them. r5 said almost the same as r1 and passed. So the score can't measure this change.
+- **Full dev run with the line** (`named-full`, one run, $1.89 with the judge): 34/42, against 37 to 41 in seven earlier runs (with the corrected Boeing reference). Answers were longer (median 40 words, 27 to 34 before). The CVS answer named neither pricing nor PBM.
+  - New failures, right in all seven earlier runs: `01079` Amcor acquisitions (added that the filing reports none for 2021 and 2022), `01290` Boeing customers (left out the US government's 40% share), `00005` Corning working capital ($2,278 million, reference $831 million).
+  - Some of the drop is probably grading noise: Verizon `00215` still says "yes" and Amcor `00799` gave the same 0.57 and 0.53 that passed before.
+- **Decision (D67):** drop the line.
+
+## Lessons for BCDR
+
+- **Need something every time? Make it a required field, not a prompt line.** If a report must always list certain things, give the output its own field, such as `other_matters`, so code can check that it's filled in. A prompt line is a request; a required field is much harder to skip. (From question 4: with a line asking the agent to name the other lawsuits, 1 of 6 answers still named none and another missed one.) Not tested here yet. Code can check that the field is filled in, not that the list is complete.
 
 ## Hints for the others
 

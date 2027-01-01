@@ -216,8 +216,9 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] 3. Boeing production rates (`00494`, 3/6): two pages seem to disagree on the 777X, and the reference uses only one.
     - [x] 🏗️ Save each search's words and returned pages in the eval results, so we can tell "never found" from "read and left out".
     - [x] Decide: does the analyst need a rule for pages that disagree? No: tried it, no gain (D66).
-  - [ ] ⏩ 4. CVS legal battles (`01107`, 4/6).
-  - [ ] 5. Amcor quick ratio (`00799`, 5/6).
+  - [x] 4. CVS legal battles (`01107`, 4/6): only opioids named; the judge is inconsistent about that.
+    - [x] 🏗️ Try a longer answer when the question covers several items: no gain. Then a line asking to name what is left out: full dev run 34/42, dropped (D67).
+  - [ ] ⏩ 5. Amcor quick ratio (`00799`, 5/6).
 - [ ] Decisions to discuss:
   - What to trace and what never to log.
   - Middleware vs logic inside the agent.
