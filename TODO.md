@@ -195,7 +195,7 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] 📘 Cached share per model call, and one line that breaks it (`lessons/w4_step11_prompt_cache.py`).
     - [x] Log what each call could have reused, then all 42 dev questions 3 times with and 3 times without `prompt_cache_key` (`python -m evals.cache`).
     - [x] 🏗️ Send `prompt_cache_key` in the workflow (`src/finsight/middleware/cache_key.py`, D62).
-- [ ] Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
+- [x] Compaction: truncation, observation masking, rolling summary, sub-agent summary. Measure accuracy vs tokens for each.
   - [x] 📘 Truncation, and what it throws away (`lessons/w4_step12_truncation.py`).
   - [x] 📘 Observation masking, and why the facts must survive (`lessons/w4_step13_masking.py`).
   - [x] 📘 Notes through a tool, so the facts survive masking even with the `Answer` schema (`lessons/w4_step14_save_note.py`).
@@ -206,8 +206,14 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] Does the real agent pick `inferred` and `not_found` itself? (`--kinds`) `not_found` yes (1 run), `inferred` no (2 runs): it saves facts and reasons in the answer. Found and fixed: true short quotes with a figure were refused.
   - [x] 📘 Rolling summary: 6 of 6 right, but 5 of 6 searched again for figures the summary already had (`lessons/w4_step18_rolling_summary.py`).
   - [x] 📘 Sub-agent summary: 6 of 6 right; about 4.1¢ with a gpt-5.4 helper, 1.8¢ with nano (`lessons/w4_step19_sub_agent.py`).
-  - [ ] ⏩ **NEXT** 🏗️ Decide whether FinSight needs any of them, with numbers.
-- [ ] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
+  - [x] 🏗️ Decide whether FinSight needs any of them, with numbers: no, not now (D63).
+- [ ] ⏩ **NEXT** Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
+  - Slowly, one question at a time. Evidence, method and table: `evals/failures.md` (start there in a new session).
+  - [ ] ⏩ 1. Boeing tax rate (`00585`, 0/6).
+  - [ ] 2. CVS capital-intensive (`00790`, 0/6).
+  - [ ] 3. Boeing production rates (`00494`, 3/6).
+  - [ ] 4. CVS legal battles (`01107`, 4/6).
+  - [ ] 5. Amcor quick ratio (`00799`, 5/6).
 - [ ] Decisions to discuss:
   - What to trace and what never to log.
   - Middleware vs logic inside the agent.

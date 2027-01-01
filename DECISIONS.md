@@ -1102,3 +1102,32 @@ This is a hypothesis from the transcripts and has not been measured separately. 
 - The single analyst (`agents/analyst.py` on its own) doesn't send the key.
 
 **Check again after compaction:** rewriting old messages changes the start of the prompt, which breaks the cache.
+
+## D63 — No compaction in FinSight for now (2026-12-31)
+
+**Problem:** do the analyst's conversations get long or expensive enough to need shortening (book 4.12)?
+
+**Evidence:** the three `cache-key` dev runs (126 questions, 125 with analyst calls).
+
+| Analyst | |
+|---|---|
+| Model calls, median | 3 |
+| Biggest prompt: median / 90th percentile / largest | 4,952 / 9,286 / 18,334 tokens |
+| Cost per question: new input / cached input / output | 1.45¢ / 0.24¢ / 0.78¢ (whole workflow about 3.6¢) |
+
+Compaction mostly cuts the cached part, text that is sent again: about 7% of the total.
+
+**Options:**
+- **A. Nothing.**
+- B. `save_note` with masking: best fit if conversations grow, since code can check the notes. Today it mostly adds calls.
+- C. A nano helper that finds single facts: could also cut new input, but nano doing all the research fell from 95% to 76% (D61), so it needs its own full test.
+
+**Choice:** A (user's call).
+
+**Learned (lessons w4 steps 12-19, one or two easy questions, so hints and not proof):**
+- Truncation can drop the question, or make the agent read the same pages again and again.
+- Masking alone led to invented figures. Notes saved through a tool call survive it.
+- Rolling summaries kept the figures, but 5 of 6 runs searched again for figures they already had.
+- A sub-agent keeps the pages out of the analyst's conversation, and its quotes can be checked in code.
+
+**Revisit if** 1 in 10 questions goes over about 20,000 tokens (a judgement, not measured), or for BCDR, if its conversations are longer.
