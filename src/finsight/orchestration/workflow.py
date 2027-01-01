@@ -149,6 +149,12 @@ class ResearchNode(Executor):
         await ctx.send_message(Draft(routed=m, answer=answer, attempt=attempt, steps=[*steps, step]))
 
 
+def _method_missing(d: Draft) -> bool:
+    research = [st for st in d.steps if st.agent == "research"]  # the Verifier has a calculator too, so not just the last step
+    used_calculator = bool(research) and "calculator" in research[-1].tools_used
+    return d.answer.found and used_calculator and not (d.answer.method or "").strip()
+
+
 class VerifierNode(Executor):
     def __init__(self, middleware: list | None = None) -> None:
         super().__init__(id="verifier")
@@ -160,6 +166,9 @@ class VerifierNode(Executor):
         if not d.answer.citations:  # nothing to check, so no model call; it fails like any unsupported answer
             verdict = Verdict(check="No cited pages.", supported=False,
                               problem="The answer cites no pages. Find the pages that state it.")
+        elif _method_missing(d):  # D68: same idea, a rule code can check needs no model call
+            verdict = Verdict(check="Calculated, but no method given.", supported=False,
+                              problem="You used the calculator but left `method` empty. State the formula you used.")
         else:
             response = await verify(self.agent, q.doc_name, q.question, d.answer)
             verdict, steps = response.value, [*steps, _step("verifier", MAIN_MODEL, response)]

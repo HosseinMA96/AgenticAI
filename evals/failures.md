@@ -128,7 +128,7 @@ Also 5/6, not picked: `01028` American Express geographies, `00678` Boeing gross
   - Full dev run `method-full` ($1.87 with the judge): 39/42, inside the usual 37 to 41. `method` was filled in for 23 of 23 answers that used the calculator, and 3 of 19 that didn't. 5 retries (2 to 6 before). The three wrong answers are questions 2, 3 and 4 above.
 - **Not solved:** the Verifier doesn't see `method`, so nobody checks it. We don't know why it rejects first attempts here: the eval saves only the final verdict.
 - **Eval problem found:** the first `method-full` run crashed and saved nothing. Its output had been thrown away, so the cause is unknown. In the code, an error in the judge stops the whole run, and results are only saved at the end.
-- **Decision (D68):** keep the field, for transparency and not for accuracy. Nothing in the code enforces it yet: the model may still return null.
+- **Decision (D68):** keep the field, for transparency and not for accuracy. The workflow now rejects an answer that used the calculator but gives no method.
 
 ## Lessons for BCDR
 

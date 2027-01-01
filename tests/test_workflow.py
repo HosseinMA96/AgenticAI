@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_framework import Content, Message
 from agent_framework.exceptions import ChatClientException
 from pydantic import ValidationError
 
@@ -131,6 +132,40 @@ def test_a_broken_retry_keeps_the_first_answer(stubs):
     stubs["supported"], stubs["broken_retry"] = [False, True], True
     report = run(wf.build_workflow(), message=Q).get_outputs()[-1]
     assert (report.status, report.attempts, report.answer.value) == ("verified", 2, 0.83)
+
+
+def calculating(monkeypatch, methods):
+    """Each ask uses the calculator and gives the next method in the list."""
+    left, prompts = iter(methods), []
+
+    async def ask(agent, doc, prompt, reasoning=None):
+        prompts.append(prompt)
+        r = fake(answer().model_copy(update={"method": next(left)}))
+        r.messages = [Message("assistant", [Content.from_function_call(call_id="1", name="calculator", arguments="{}")])]
+        return r
+
+    monkeypatch.setattr(wf, "ask", ask)
+    return prompts
+
+
+@pytest.mark.parametrize("empty", [None, "  "])
+def test_calculated_without_a_method_is_sent_back_without_a_verifier_call(stubs, monkeypatch, empty):
+    prompts = calculating(monkeypatch, [empty, "ratio = a / b"])
+    report = run(wf.build_workflow(), message=Q).get_outputs()[-1]
+    assert (report.status, report.attempts, report.answer.method) == ("verified", 2, "ratio = a / b")
+    assert stubs["verifies"] == 1  # only the second answer reached the model
+    assert "`method`" in prompts[1]
+
+
+def test_calculated_without_a_method_twice_goes_to_a_human(stubs, monkeypatch):
+    calculating(monkeypatch, [None, None])
+    result = run(wf.build_workflow(), message=Q)
+    assert result.get_request_info_events()[0].data.reason == "failed_twice" and stubs["verifies"] == 0
+
+
+def test_calculated_with_a_method_passes_first_time(stubs, monkeypatch):
+    calculating(monkeypatch, ["ratio = a / b"])
+    assert run(wf.build_workflow(), message=Q).get_outputs()[-1].attempts == 1
 
 
 def escalating(monkeypatch, first_is_broken=False):

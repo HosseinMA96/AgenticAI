@@ -1216,4 +1216,9 @@ Compaction mostly cuts the cached part, text that is sent again: about 7% of the
 - One run can't rule out a drop of 2 or 3 questions.
 - The workflow isn't more accurate than the single agent, and costs more. What it adds is checking and human review (user's point).
 
-**Limits:** the model may still return null, and the Verifier doesn't see the field. Both are in `TODO.md`.
+**Enforced in code:** `_method_missing` in `orchestration/workflow.py`. Calculator used but no method: rejected without a model call, then the normal retry, then a human. Tested offline only.
+
+**Limits:**
+- It can't see sums done without the calculator.
+- It checks that a formula is there, not that it is right. The Verifier doesn't see the field yet (`TODO.md`).
+- A calculator used only for a side check also needs a method, which could cost an unneeded retry.
