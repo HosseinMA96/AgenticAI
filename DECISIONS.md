@@ -1131,3 +1131,18 @@ Compaction mostly cuts the cached part, text that is sent again: about 7% of the
 - A sub-agent keeps the pages out of the analyst's conversation, and its quotes can be checked in code.
 
 **Revisit if** 1 in 10 questions goes over about 20,000 tokens (a judgement, not measured), or for BCDR, if its conversations are longer.
+
+## D64 — Correct reference answers that the filing proves wrong (2026-12-31)
+
+**Problem:** the reference for Boeing's tax rate (`00585`) has both signs reversed, so the judge failed a right answer in all six runs (`evals/failures.md`).
+
+**Choice:** correct the reference and grade again (user's call).
+
+**How:** `evals/gold_fixes.json` holds the old answer, the new one and the reason with page numbers. `dataset.py` applies it when it builds the splits. The FinanceBench download stays untouched, and the build stops if the original answer ever changes.
+
+**Result:** the same six saved answers went from 0/6 to 6/6, for 0.9¢. This is a grading fix, not a better agent.
+
+**Rules:**
+- Only correct a reference when the filing itself proves it wrong. A judgement call we disagree with doesn't count.
+- We only look closely at failures, so corrections can only raise our score. Say so when reporting accuracy.
+- Older results and leaderboard rows keep the old grading. To compare a new run with them, allow for this one question.

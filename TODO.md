@@ -209,8 +209,9 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] 🏗️ Decide whether FinSight needs any of them, with numbers: no, not now (D63).
 - [ ] ⏩ **NEXT** Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
   - Slowly, one question at a time. Evidence, method and table: `evals/failures.md` (start there in a new session).
-  - [ ] ⏩ 1. Boeing tax rate (`00585`, 0/6).
-  - [ ] 2. CVS capital-intensive (`00790`, 0/6).
+  - [x] 1. Boeing tax rate (`00585`, 0/6): our answer was right, the reference had both signs reversed.
+    - [x] 🏗️ Correct the reference (`evals/gold_fixes.json`, D64) and judge the six saved answers again: 6/6.
+  - [ ] ⏩ 2. CVS capital-intensive (`00790`, 0/6).
   - [ ] 3. Boeing production rates (`00494`, 3/6).
   - [ ] 4. CVS legal battles (`01107`, 4/6).
   - [ ] 5. Amcor quick ratio (`00799`, 5/6).

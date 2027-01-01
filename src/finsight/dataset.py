@@ -14,6 +14,8 @@ DATA = Path(__file__).resolve().parents[2] / "data"
 RAW = DATA / "raw"
 PDFS = DATA / "pdfs"
 SPLITS = DATA / "splits"
+# Reference answers the filing proves wrong (D64). Kept apart so the FinanceBench download stays untouched.
+GOLD_FIXES = json.loads((DATA.parent / "evals" / "gold_fixes.json").read_text())
 
 _REPO = "https://raw.githubusercontent.com/patronus-ai/financebench/main"
 
@@ -61,15 +63,25 @@ def download_pdfs(questions: list[dict]) -> None:
         _fetch(f"{_REPO}/pdfs/{doc}.pdf", dest)
 
 
+def gold_answer(q: dict) -> str:
+    fix = GOLD_FIXES.get(q["financebench_id"])
+    if fix is None:
+        return q["answer"]
+    if fix["was"] != q["answer"]:  # FinanceBench changed it: look again rather than overwrite
+        raise ValueError(f"{q['financebench_id']}: reference answer changed, recheck evals/gold_fixes.json")
+    return fix["answer"]
+
+
 def to_record(q: dict) -> dict:
     """One FinanceBench row -> our slimmer split row."""
+    answer = gold_answer(q)
     return {
         "id": q["financebench_id"],
         "company": q["company"],
         "doc_name": q["doc_name"],
         "question": q["question"],
-        "answer": q["answer"],
-        "answer_type": "numeric" if _NUMERIC.match(q["answer"]) else "text",
+        "answer": answer,
+        "answer_type": "numeric" if _NUMERIC.match(answer) else "text",
         "question_type": q["question_type"],
         # FinanceBench pages are 0-based; PDF viewers and our citations are 1-based.
         "evidence_pages": sorted({e["evidence_page_num"] + 1 for e in q["evidence"]}),
