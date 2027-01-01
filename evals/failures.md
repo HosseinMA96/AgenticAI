@@ -2,7 +2,7 @@
 
 The working log for five failed dev questions: one at a time, slowly, with the user. It is also the failure table for the Week 4 acceptance check.
 
-**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2 is done: an ambiguous question; the analyst now names its measure and checks another (D65). Question 3 is done: two pages seem to disagree, and the reference uses only one (D66). Question 4 is done: two fixes tried, neither kept (D67). Next: question 5, Amcor quick ratio.
+**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2 is done: an ambiguous question; the analyst now names its measure and checks another (D65). Question 3 is done: two pages seem to disagree, and the reference uses only one (D66). Question 4 is done: two fixes tried, neither kept (D67). Question 5 is done: two valid formulas (D68). All five are labelled; follow-ups are in `TODO.md`.
 
 ## How we look at each one
 1. What did the agent answer, and what does the reference say?
@@ -23,7 +23,7 @@ Six full dev runs from 2026-12-30 (`cache-plain-r1..r3`, `cache-key-r1..r3`). Ro
 | 2 | `financebench_id_00790` CVS: capital-intensive in 2022? | 0/6 (still wrong after the rule) | Choosing how to measure it | No agreed definition, and no instruction for that | Ambiguous question, not a clear agent failure; the missing rule was 1 (instructions) |
 | 3 | `financebench_id_00494` Boeing: production rate changes for 2023 | 3/6 | Two runs: what to say about the 777X. One run: Azure connection error | Pages 9 and 34 seem to disagree; the reference uses only page 9 | Mostly not an agent failure (reference, infrastructure); plain-r2 left the conflict out |
 | 4 | `financebench_id_01107` CVS: ongoing legal battles | 4/6 | Writing the answer: only opioids named, the rest summed up as "other matters" | The agent counts only opioids as material; the judge grades the same kind of answer both ways | Partly reference and judge; the answer could be more complete |
-| 5 | `financebench_id_00799` Amcor: quick ratio 2023 compared with 2022 | 5/6 | | | |
+| 5 | `financebench_id_00799` Amcor: quick ratio 2023 compared with 2022 | 5/6 | The grading: our figures are right for our formula | Two common formulas; the answer didn't say which one it used | Not an agent failure (reference, judge); the answer now states its formula |
 
 Also 5/6, not picked: `01028` American Express geographies, `00678` Boeing gross margin, `00216` Verizon quick ratio, `00215` Verizon capital-intensive.
 
@@ -114,9 +114,25 @@ Also 5/6, not picked: `01028` American Express geographies, `00678` Boeing gross
   - Some of the drop is probably grading noise: Verizon `00215` still says "yes" and Amcor `00799` gave the same 0.57 and 0.53 that passed before.
 - **Decision (D67):** drop the line.
 
+## 5. Amcor quick ratio (`00799`): evidence so far
+
+- **Same figures every time:** all 8 full runs say it improved, from 0.53 to 0.57, citing page 52. 6 passed, 2 failed (key-r1, `named-full`).
+- **Reference:** improved, from 0.67 to 0.69.
+- **Both are right on page 52; they define the quick ratio differently:**
+  - Ours, cash + trade receivables: (689 + 1,875) / 4,476 = 0.57; (775 + 1,935) / 5,103 = 0.53.
+  - Reference, current assets minus inventories: (5,308 - 2,213) / 4,476 = 0.69; (5,853 - 2,439) / 5,103 = 0.67.
+- **So the earlier suspicion was wrong:** the judge isn't passing a wrong answer. It is inconsistent about whether the figures must match.
+- Only 2 of the 8 answers say which formula they used (plain-r1, plain-r2).
+- **Tried: a field instead of a prompt line.** `Answer.method`, the formula used if the answer was calculated.
+  - This question, `method-r1..r6` (35¢): formula given 6/6, judged correct 6/6. All six needed a second attempt (4 of 8 before).
+  - Full dev run `method-full` ($1.87 with the judge): 39/42, inside the usual 37 to 41. `method` was filled in for 23 of 23 answers that used the calculator, and 3 of 19 that didn't. 5 retries (2 to 6 before). The three wrong answers are questions 2, 3 and 4 above.
+- **Not solved:** the Verifier doesn't see `method`, so nobody checks it. We don't know why it rejects first attempts here: the eval saves only the final verdict.
+- **Eval problem found:** the first `method-full` run crashed and saved nothing. Its output had been thrown away, so the cause is unknown. In the code, an error in the judge stops the whole run, and results are only saved at the end.
+- **Decision (D68):** keep the field, for transparency and not for accuracy. Nothing in the code enforces it yet: the model may still return null.
+
 ## Lessons for BCDR
 
-- **Need something every time? Make it a required field, not a prompt line.** If a report must always list certain things, give the output its own field, such as `other_matters`, so code can check that it's filled in. A prompt line is a request; a required field is much harder to skip. (From question 4: with a line asking the agent to name the other lawsuits, 1 of 6 answers still named none and another missed one.) Not tested here yet. Code can check that the field is filled in, not that the list is complete.
+- **Need something every time? Make it a required field, not a prompt line.** If a report must always list certain things, give the output its own field, such as `other_matters`, so code can check that it's filled in. A prompt line is a request; a required field is much harder to skip. (From question 4: with a line asking the agent to name the other lawsuits, 1 of 6 answers still named none and another missed one.) Tried in question 5 with `Answer.method`: filled in for 23 of 23 answers that used the calculator (D68). Code can check that the field is filled in, not that the list is complete.
 
 ## Hints for the others
 

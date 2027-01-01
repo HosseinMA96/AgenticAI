@@ -218,7 +218,13 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] Decide: does the analyst need a rule for pages that disagree? No: tried it, no gain (D66).
   - [x] 4. CVS legal battles (`01107`, 4/6): only opioids named; the judge is inconsistent about that.
     - [x] 🏗️ Try a longer answer when the question covers several items: no gain. Then a line asking to name what is left out: full dev run 34/42, dropped (D67).
-  - [ ] ⏩ 5. Amcor quick ratio (`00799`, 5/6).
+  - [x] 5. Amcor quick ratio (`00799`, 5/6): two valid formulas; the answer didn't say which it used.
+    - [x] 🏗️ Try a `method` field in `Answer` (the formula used), instead of a prompt line. Kept for transparency, no accuracy gain shown (D68).
+  - Follow-ups:
+    - [ ] ⏩ 🏗️ Enforce it in code: calculator used but no `method` = rejected, with the normal retry.
+    - [ ] 🏗️ Show `method` to the Verifier, so the formula gets checked.
+    - [ ] 🏗️ Make the eval crash-proof: a judge error affects one question only, and each result is saved as it finishes.
+    - [ ] 🏗️ Save every Verifier verdict in the eval results, not only the last, so we can see why first attempts are rejected.
 - [ ] Decisions to discuss:
   - What to trace and what never to log.
   - Middleware vs logic inside the agent.

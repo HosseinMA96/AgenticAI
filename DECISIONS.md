@@ -1195,3 +1195,25 @@ Compaction mostly cuts the cached part, text that is sent again: about 7% of the
 - For BCDR, make something that must always appear a required output field, so code can check it.
 
 **Revisit** after the judge is calibrated (Week 5).
+
+## D68 — Answers state their formula in a `method` field (2027-01-01)
+
+**Problem:** Amcor's quick ratio (`00799`) has two common formulas. Ours gives 0.53 and 0.57, the reference 0.67 and 0.69, and only 2 of 8 answers said which one they used. The prompt line from D65 didn't fix that.
+
+**Choice:** a field, `Answer.method`, instead of another prompt line.
+
+**Why keep it: transparency, not accuracy.** A reader can see what was counted. It was filled in for 23 of 23 answers that used the calculator, in one full dev run.
+
+**What the score does and doesn't say** (correct out of 42, with the corrected Boeing reference):
+
+| | Runs | Average |
+|---|---|---|
+| Single agent, text search | 41, 38, 40, 40 | 39.8 |
+| Workflow before `method` | 41, 37, 40, 41, 38, 39, 40 | 39.4 |
+| Workflow with `method` | 39 | |
+
+- Runs vary by about 1.5 questions, so this shows neither a gain nor a loss.
+- One run can't rule out a drop of 2 or 3 questions.
+- The workflow isn't more accurate than the single agent, and costs more. What it adds is checking and human review (user's point).
+
+**Limits:** the model may still return null, and the Verifier doesn't see the field. Both are in `TODO.md`.

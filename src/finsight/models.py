@@ -19,6 +19,13 @@ class Answer(BaseModel):
     # An explicit "not found" beats a guess (lesson w1_step8). It's also what
     # the validator keys on: value=None alone can't tell "not found" from a written answer (D8).
     found: bool = Field(description="false if the evidence does not answer the question.")
+    # A field, not a prompt line: the model has to fill it in, and code can check it. The default is
+    # for our own code; the schema sent to the model still requires it.
+    method: str | None = Field(
+        default=None,
+        description="If the answer was calculated: the formula in words, naming exactly what it includes, "
+        "e.g. 'free cash flow = operating cash flow - capital expenditures'. null if it was read straight from a page.",
+    )
     answer: str = Field(
         description="The direct answer in one or two sentences, as a person would say it. "
         "If found is false, say what is missing."

@@ -169,6 +169,7 @@ async def score_one(run, row: dict) -> dict:
     out |= {
         "found": answer.found,
         "answer": answer.answer,
+        "method": answer.method,
         "value": answer.value,
         "citations": answer.citations,
         "gold_pages": row["evidence_pages"],
