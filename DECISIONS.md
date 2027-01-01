@@ -1242,6 +1242,14 @@ Compaction mostly cuts the cached part, text that is sent again: about 7% of the
 
 **Tried B, then dropped it (user's call).** On those 5 answers, strict and B both rejected 1 when the Verifier got every page the agent had read. Both rejected 5 of 5 opinions resting on a made-up fact, and accepted 0 of 20 older planted mistakes. No harm, but no gain. One round each (`evals/opinion_test.py`).
 
-**Learned:** the likelier cause is missing citations. The Verifier sees only cited pages, so a fact the agent read but didn't cite looks made up. Not proven yet; the cited pages of every checked answer are now saved.
+**That test was weak, so we ran it again:** normally the Verifier sees only the cited pages. With the real citations of 7 rejected answers, 3 rounds each, strict rejected 15 of 21 and B 14 of 21. Only CVS changed (3/3 to 1/3). B still rejected 10 of 10 made-up facts. Still dropped.
+
+**Learned:**
+- The opinion is rarely the problem; its reasons are. The analyst backs it up with general knowledge that isn't on the pages, and the Verifier rejects that, as it should.
+- Missing citations, our second guess, explained at most part of one rejection in 7.
+- Test with what the component really sees. Extra pages hid the problem the first time.
+- The retry can do harm: in `citations-full` it turned two right answers wrong. Whether it is worth its cost is a Week 5 question.
+
+`prompts/verifier_judgement.md` is kept for `evals/opinion_test.py` only.
 
 **For BCDR:** try B again there. Judging whether a plan is adequate is the main task, and no document states it.

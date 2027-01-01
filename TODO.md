@@ -207,7 +207,7 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] 📘 Rolling summary: 6 of 6 right, but 5 of 6 searched again for figures the summary already had (`lessons/w4_step18_rolling_summary.py`).
   - [x] 📘 Sub-agent summary: 6 of 6 right; about 4.1¢ with a gpt-5.4 helper, 1.8¢ with nano (`lessons/w4_step19_sub_agent.py`).
   - [x] 🏗️ Decide whether FinSight needs any of them, with numbers: no, not now (D63).
-- [ ] ⏩ **NEXT** Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
+- [x] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
   - Slowly, one question at a time. Evidence, method and table: `evals/failures.md` (start there in a new session).
   - [x] 1. Boeing tax rate (`00585`, 0/6): our answer was right, the reference had both signs reversed.
     - [x] 🏗️ Correct the reference (`evals/gold_fixes.json`, D64) and judge the six saved answers again: 6/6.
@@ -230,8 +230,8 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] 🏗️ Save the pages each rejected answer cited.
     - [x] 🏗️ The `method` check sent a fine answer to a human (`00720`): it now runs on the first attempt only.
     - [x] Next full dev run: were the rejected facts on pages the agent had read but not cited? Mostly no. 4 of 7 rejections were about opinion or judgement, and the retry turned two right answers wrong.
-    - [ ] ⏩ Test the judgement rule again (D69), on these 7 answers with their real citations, several rounds each.
-- [ ] Decisions to discuss:
+    - [x] Test the judgement rule again (D69), on these 7 answers with their real citations, 3 rounds each: helps with CVS only, so still dropped.
+- [ ] ⏩ **NEXT** Decisions to discuss:
   - What to trace and what never to log.
   - Middleware vs logic inside the agent.
   - Which model for which role.
@@ -244,7 +244,7 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
 Book: Ch 10, 11, 13, 12.3
 - [ ] LLM-as-judge, calibrated against 20 user-labelled items (report agreement). Include Verizon `00215`, where the same text passed and failed, and Boeing `00494`, where reporting a conflict often loses the point (`evals/failures.md`).
 - [ ] Citation correctness, trajectory metrics, `azure-ai-evaluation` evaluators.
-- [ ] Ablation leaderboard: change one thing at a time (prompts, tool descriptions, k/reranker, model per role, pattern).
+- [ ] Ablation leaderboard: change one thing at a time (prompts, tool descriptions, k/reranker, model per role, pattern). Include the Verifier's retry: is it worth its cost? (D69)
 - [ ] Tests:
   - [ ] Unit tests and MCP contract tests.
   - [ ] Stub-LLM wiring tests.

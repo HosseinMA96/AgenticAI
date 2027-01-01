@@ -2,7 +2,7 @@
 
 The working log for five failed dev questions: one at a time, slowly, with the user. It is also the failure table for the Week 4 acceptance check.
 
-**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2 is done: an ambiguous question; the analyst now names its measure and checks another (D65). Question 3 is done: two pages seem to disagree, and the reference uses only one (D66). Question 4 is done: two fixes tried, neither kept (D67). Question 5 is done: two valid formulas (D68). All five are labelled; follow-ups are in `TODO.md`.
+**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2 is done: an ambiguous question; the analyst now names its measure and checks another (D65). Question 3 is done: two pages seem to disagree, and the reference uses only one (D66). Question 4 is done: two fixes tried, neither kept (D67). Question 5 is done: two valid formulas (D68). All five are labelled and the follow-ups are done. Next: the Week 4 decisions in `TODO.md`.
 
 ## How we look at each one
 1. What did the agent answer, and what does the reference say?
@@ -167,7 +167,20 @@ Full dev run `verifier-method-full` (2027-01-01, $1.77 with the judge): 41/42, o
 - **Missing citations don't explain these.** At most one fits in part: for `00723`, credit losses are on pages it read but didn't cite, and return on equity wasn't found on any page it read by a word search.
 - **Opinion and judgement are the biggest group** (4 of 7, plus `00723` in part). So the first explanation, conflicting instructions, looks right after all, and D69 was decided on a weak test: old rejected answers, with more pages than the Verifier normally sees.
 - **In this run the retry did harm:** it turned two right answers wrong, and fixed none in substance (`00799` is the judge grading the same figures differently).
-- **Next:** test the judgement rule again on these 7 answers, with the pages they really cited.
+- **Judgement rule tested again, fairly** (`evals/opinion_test.py`, 94¢): the same 7 first answers with the pages they cited, 3 rounds each.
+
+  | Rejected | Strict | Judgement rule |
+  |---|---|---|
+  | `00438` Adobe | 3/3 | 3/3 |
+  | `00799` Amcor | 3/3 | 3/3 |
+  | `00790` CVS | 3/3 | 1/3 |
+  | `00215` Verizon | 0/3 | 0/3 |
+  | The other three (`00723`, `00517`, `00494`) | 6/9 | 7/9 |
+  | Made-up facts | not run again | 10/10 |
+
+- **So the rule helps with CVS only.** Adobe and Amcor are still rejected, because the analyst's *reasons* come from general knowledge ("mature, high-gross-margin software company", "inventory and trade payables are normal operating items"), not from the cited pages.
+- **The Verifier is also inconsistent:** the strict prompt rejected `00215` in the full run and 0 of 3 times here; `00517` was rejected 1 of 3 times.
+- **Decision (D69):** leave the Verifier strict and stop here (user's call). Open for Week 5: is the retry worth its cost?
 
 ## Lessons for BCDR
 

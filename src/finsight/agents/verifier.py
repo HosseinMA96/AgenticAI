@@ -13,11 +13,12 @@ from finsight.tools.filings import load_pages
 _PROMPTS = Path(__file__).parents[1] / "prompts"
 
 
-def build_verifier(middleware: list | None = None, model: str = MAIN_MODEL) -> Agent:
+def build_verifier(middleware: list | None = None, model: str = MAIN_MODEL, prompt: str = "verifier") -> Agent:
+    """prompt: a file name in prompts/ without .md, so a test can compare two versions."""
     return Agent(
         client=get_client(model),
         name="verifier",
-        instructions=(_PROMPTS / "verifier.md").read_text(),
+        instructions=(_PROMPTS / f"{prompt}.md").read_text(),
         tools=[calculator],  # no search: it judges the cited pages only, it doesn't do research again (D32)
         # The default effort here is none (D31). Checking arithmetic needs some thinking.
         default_options=AGENT_DEFAULTS | {"response_format": Verdict, "reasoning": {"effort": "low"}},
