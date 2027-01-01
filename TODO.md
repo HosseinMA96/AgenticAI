@@ -212,6 +212,7 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] 1. Boeing tax rate (`00585`, 0/6): our answer was right, the reference had both signs reversed.
     - [x] 🏗️ Correct the reference (`evals/gold_fixes.json`, D64) and judge the six saved answers again: 6/6.
   - [ ] ⏩ 2. CVS capital-intensive (`00790`, 0/6).
+    - [ ] 🏗️ Analyst rule for terms with no single definition: name the measure, check another. Try on CVS and Verizon (`00215`), then a full dev run.
   - [ ] 3. Boeing production rates (`00494`, 3/6).
   - [ ] 4. CVS legal battles (`01107`, 4/6).
   - [ ] 5. Amcor quick ratio (`00799`, 5/6).

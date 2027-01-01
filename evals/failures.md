@@ -2,7 +2,7 @@
 
 The working log for five failed dev questions: one at a time, slowly, with the user. It is also the failure table for the Week 4 acceptance check.
 
-**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Next: question 2, CVS capital-intensive.
+**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2: a prompt rule was tried on two questions and a full dev run; decide whether to keep it.
 
 ## How we look at each one
 1. What did the agent answer, and what does the reference say?
@@ -40,9 +40,23 @@ Also 5/6, not picked: `01028` American Express geographies, `00678` Boeing gross
 - **Fix (D64):** reference corrected in `evals/gold_fixes.json`. The same six saved answers, judged again: 6/6 correct, for 0.9¢. The agent was not run again.
 - **Still open:** key-r1 passes although it wrongly calls 2022 "a slight tax benefit". The judge even repeated that mistake in its reason. It compares with the reference, which gives only the rates, so it can't catch this. Worth remembering for the Week 5 judge calibration.
 
+## 2. CVS capital-intensive (`00790`): evidence so far
+
+- **Our answer:** no or "probably not" in 5 runs; key-r2 wouldn't commit. Mostly from equipment spending / revenue (0.85%).
+- **Reference:** yes, from return on assets (1.82%).
+- **Where the criterion comes from:** nowhere. Not in our prompts, the filing or the question, so the model picks its own.
+- **The reference isn't consistent:** for Verizon (`00215`) it uses assets / revenue (2.77). The same measure for CVS gives about 0.71, which points to "no".
+- **Root cause (agreed with the user):** an ambiguous question, and no instruction for what to do about that.
+- **Fix tried (user's call, not committed yet):** a rule in `analyst.md`: for a term with no agreed definition, name the measure and check another. CVS and Verizon, 3 runs each (`measure-rule-r1..r3`, 36¢ including the judge).
+  - CVS: 0/3, still "probably not". Every answer now gives a second measure, and it points the same way.
+  - Verizon: 0/3, against 5/6 before. But all three still say "yes" with the same 16.9% of revenue.
+- **Is the judge consistent?** No. Each saved Verizon answer graded 5 more times: the old six passed 27/30, the new three 12/15. The same text can pass or fail, mostly over whether the 2.77 ratio has to be there. So the 0/3 is mostly judge noise, and `00215` being 5/6 was too.
+- **Full dev run with the rule** (`measure-rule-full`, one run, $1.72 with the judge): 40/42. The six earlier runs scored 37 to 41, counting Boeing with the corrected reference. Tool calls 4.3 per question (3.4 to 4.0 before), cost $1.67 (average $1.52, highest $1.73). Verizon passed; CVS still says "no" and went to a human.
+- **Next:** keep or drop the rule.
+
 ## Hints for the others
 
 - **2 (`00790`):** we say no, because yearly spending on equipment is small next to revenue. The reference says yes, because return on assets is low (1.82%). A question of judgement.
 - **3 (`00494`):** failed in `cache-key-r1` (sent to a human), `cache-plain-r2` and `cache-key-r3`. The last was an Azure connection error, not the agent. The reference expects the 737, 777X and 787 (page 9).
 - **4 (`01107`):** failed in `cache-plain-r3` and `cache-key-r3`.
-- **5 (`00799`):** failed in `cache-key-r1`: 0.57 and 0.53, while the reference has 0.69 and 0.67. Cited the right page (52).
+- **5 (`00799`):** failed in `cache-key-r1`: 0.57 and 0.53, while the reference has 0.69 and 0.67. Cited the right page (52). In `measure-rule-full` the same 0.57 and 0.53 **passed**, so the judge may be letting a wrong answer through: check this first.

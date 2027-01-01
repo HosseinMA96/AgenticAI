@@ -262,12 +262,16 @@ def summarize(rows: list[dict]) -> dict:
 async def main(split: str, limit: int | None, config: str, prompt: str, search_mode: str, page_format: str, memory: bool,
                workflow: bool = False, edgar: bool = True, research: str = "router",
                research_model: str = MAIN_MODEL, concurrency: int = CONCURRENCY, retry_model: str | None = None,
-               cache_key: bool = True) -> None:
+               cache_key: bool = True, ids: list[str] | None = None) -> None:
     if split != "dev":
         # CLAUDE.md: test runs only at the end of week 5, with the user's explicit OK each time.
         if input(f"Run the held-out '{split}' split? Type yes: ") != "yes":
             return
     rows = [json.loads(l) for l in (SPLITS / f"{split}.jsonl").read_text().splitlines()][:limit]
+    if ids:  # short ids, e.g. 00790
+        rows = [r for r in rows if r["id"].removeprefix("financebench_id_") in ids]
+        if len(rows) != len(ids):
+            raise SystemExit(f"Not all of {ids} are in '{split}'.")
     sem = asyncio.Semaphore(concurrency)
     async with edgar_stdio() as edgar_tool:
         if workflow:
@@ -295,6 +299,10 @@ async def main(split: str, limit: int | None, config: str, prompt: str, search_m
     out_file = EVALS / "results" / f"{stamp}_{config}.json"
     out_file.write_text(json.dumps({"config": config, "workflow": workflow, "edgar": edgar, "research": research, "research_model": research_model, "retry_model": retry_model, "cache_key": cache_key, "prompt": prompt, "search_mode": search_mode, "page_format": page_format, "memory": memory, "split": split, "summary": summary, "rows": results}, indent=1))
 
+    print(json.dumps(summary, indent=1))
+    print(f"\nsaved {out_file.relative_to(EVALS.parent)}")
+    if ids:
+        return  # hand-picked questions say nothing about overall accuracy, so no leaderboard row
     board = EVALS / "leaderboard.md"
     if not board.exists():
         board.write_text(
@@ -311,14 +319,13 @@ async def main(split: str, limit: int | None, config: str, prompt: str, search_m
             f"| {s['tokens_in']:,} / {s['tokens_cached']:,} / {s['tokens_out']:,} | {s['cost_usd']:.2f} "
             f"| {s['judge_cost_usd']:.2f} | {s['latency_p50_s']:.0f} | {s['latency_p95_s']:.0f} | {s['tool_calls_avg']:.1f} |\n"
         )
-    print(json.dumps(summary, indent=1))
-    print(f"\nsaved {out_file.relative_to(EVALS.parent)}")
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--split", default="dev")
     p.add_argument("--limit", type=int)
+    p.add_argument("--ids", nargs="+", help="only these questions, e.g. 00790 00215; adds no leaderboard row")
     p.add_argument("--config", default="baseline")
     p.add_argument("--prompt", default="analyst", help="system prompt file in src/finsight/prompts/, without .md")
     p.add_argument("--search-mode", default=SEARCH_MODE, choices=MODES, help="search_filings mode (D25)")
@@ -336,4 +343,4 @@ if __name__ == "__main__":
         p.error("--no-cache-key needs --workflow")
     if (a.research_model != MAIN_MODEL or a.retry_model) and not a.workflow:
         p.error("--research-model and --retry-model need --workflow")
-    asyncio.run(main(a.split, a.limit, a.config, a.prompt, a.search_mode, a.page_format, a.memory, a.workflow, not a.no_edgar, a.research, a.research_model, a.concurrency, a.retry_model, not a.no_cache_key))
+    asyncio.run(main(a.split, a.limit, a.config, a.prompt, a.search_mode, a.page_format, a.memory, a.workflow, not a.no_edgar, a.research, a.research_model, a.concurrency, a.retry_model, not a.no_cache_key, a.ids))
