@@ -205,8 +205,8 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] 📘 Quote guard (user's question: what if a note has no number?): exact quotes, each with its page (`lessons/w4_step17_quote_guard.py`).
     - [x] Does the real agent pick `inferred` and `not_found` itself? (`--kinds`) `not_found` yes (1 run), `inferred` no (2 runs): it saves facts and reasons in the answer. Found and fixed: true short quotes with a figure were refused.
   - [x] 📘 Rolling summary: 6 of 6 right, but 5 of 6 searched again for figures the summary already had (`lessons/w4_step18_rolling_summary.py`).
-  - [ ] ⏩ **NEXT** 📘 Sub-agent summary.
-  - [ ] 🏗️ Decide whether FinSight needs any of them, with numbers.
+  - [x] 📘 Sub-agent summary: 6 of 6 right; about 4.1¢ with a gpt-5.4 helper, 1.8¢ with nano (`lessons/w4_step19_sub_agent.py`).
+  - [ ] ⏩ **NEXT** 🏗️ Decide whether FinSight needs any of them, with numbers.
 - [ ] Debugging: diagnose 5 failed dev questions using DevUI and traces, and label each with the 11.3 failure taxonomy.
 - [ ] Decisions to discuss:
   - What to trace and what never to log.

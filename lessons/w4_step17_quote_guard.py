@@ -52,6 +52,7 @@ def save_note(
 
 def words(text: str) -> list[str]:
     """Only the words and numbers: line breaks, capitals, punctuation and hyphenation don't matter."""
+    text = text.replace("\\n", "\n")  # gpt-5.4-nano sometimes writes a line break as the two characters \ and n
     text = re.sub(r"-\s*\n\s*", "", unicodedata.normalize("NFKC", text).lower())
     return re.findall(r"\d[\d,]*(?:\.\d+)?|\w+", re.sub(r"['’]", "", text))
 
