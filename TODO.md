@@ -211,9 +211,9 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - Slowly, one question at a time. Evidence, method and table: `evals/failures.md` (start there in a new session).
   - [x] 1. Boeing tax rate (`00585`, 0/6): our answer was right, the reference had both signs reversed.
     - [x] 🏗️ Correct the reference (`evals/gold_fixes.json`, D64) and judge the six saved answers again: 6/6.
-  - [ ] ⏩ 2. CVS capital-intensive (`00790`, 0/6).
-    - [ ] 🏗️ Analyst rule for terms with no single definition: name the measure, check another. Try on CVS and Verizon (`00215`), then a full dev run.
-  - [ ] 3. Boeing production rates (`00494`, 3/6).
+  - [x] 2. CVS capital-intensive (`00790`, 0/6): no agreed definition, so the model picked its own measure.
+    - [x] 🏗️ Analyst rule for terms with no single definition: name the measure, check another. Full dev run 40/42, inside the normal range (D65). Found on the way: the judge can grade the same text differently.
+  - [ ] ⏩ 3. Boeing production rates (`00494`, 3/6).
   - [ ] 4. CVS legal battles (`01107`, 4/6).
   - [ ] 5. Amcor quick ratio (`00799`, 5/6).
 - [ ] Decisions to discuss:
@@ -227,7 +227,7 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
 
 ## Week 5: evaluation in depth, optimization, testing, Responsible AI
 Book: Ch 10, 11, 13, 12.3
-- [ ] LLM-as-judge, calibrated against 20 user-labelled items (report agreement).
+- [ ] LLM-as-judge, calibrated against 20 user-labelled items (report agreement). Include Verizon `00215`, where the same text passed and failed (`evals/failures.md`).
 - [ ] Citation correctness, trajectory metrics, `azure-ai-evaluation` evaluators.
 - [ ] Ablation leaderboard: change one thing at a time (prompts, tool descriptions, k/reranker, model per role, pattern).
 - [ ] Tests:

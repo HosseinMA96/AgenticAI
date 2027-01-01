@@ -1146,3 +1146,20 @@ Compaction mostly cuts the cached part, text that is sent again: about 7% of the
 - Only correct a reference when the filing itself proves it wrong. A judgement call we disagree with doesn't count.
 - We only look closely at failures, so corrections can only raise our score. Say so when reporting accuracy.
 - Older results and leaderboard rows keep the old grading. To compare a new run with them, allow for this one question.
+
+## D65 — The analyst names its measure when a term has no agreed definition (2026-12-31)
+
+**Problem:** "Is CVS capital-intensive?" depends on how you measure it. Our prompts, the filing and the question don't define it, and the reference answers use different measures for CVS and Verizon.
+
+**Options:**
+- A. Nothing.
+- **B. General rule:** say which measure was used and why, check another common one, and say so if it disagrees.
+- C. A fixed definition in the prompt: consistent, but it covers one term, and we would be inventing the cutoff.
+
+**Choice:** B (user's call), one line in `prompts/analyst.md`.
+
+**Result:** one full dev run, 40/42. Six earlier runs: 37 to 41, counting Boeing with the corrected reference. Cost $1.67 (average before $1.52), tool calls 4.3 per question (3.4 to 4.0 before). No sign of a better score; the gain is that a reader can see how the answer was reached. CVS is still marked wrong.
+
+**Limits:** one run, so a small change either way wouldn't show. The other patterns that read `analyst.md` (maker-checker, concurrent, handoff) were not run again.
+
+**For BCDR:** prefer C. The team can define its own terms and give them to the agent.

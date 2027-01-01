@@ -2,7 +2,7 @@
 
 The working log for five failed dev questions: one at a time, slowly, with the user. It is also the failure table for the Week 4 acceptance check.
 
-**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2: a prompt rule was tried on two questions and a full dev run; decide whether to keep it.
+**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2 is done: an ambiguous question; the analyst now names its measure and checks another (D65). Next: question 3, Boeing production rates.
 
 ## How we look at each one
 1. What did the agent answer, and what does the reference say?
@@ -20,7 +20,7 @@ Six full dev runs from 2026-12-30 (`cache-plain-r1..r3`, `cache-key-r1..r3`). Ro
 | # | Question | Right | Where it went wrong | Root cause | §11.3 label |
 |---|---|---|---|---|---|
 | 1 | `financebench_id_00585` Boeing: 2022 effective tax rate compared with 2021 | 0/6 (6/6 after the fix) | The grading: our answer matched the filing | The reference has both signs reversed | Not an agent failure (reference) |
-| 2 | `financebench_id_00790` CVS: capital-intensive in 2022? | 0/6 | | | |
+| 2 | `financebench_id_00790` CVS: capital-intensive in 2022? | 0/6 (still wrong after the rule) | Choosing how to measure it | No agreed definition, and no instruction for that | Ambiguous question, not a clear agent failure; the missing rule was 1 (instructions) |
 | 3 | `financebench_id_00494` Boeing: production rate changes for 2023 | 3/6 | | | |
 | 4 | `financebench_id_01107` CVS: ongoing legal battles | 4/6 | | | |
 | 5 | `financebench_id_00799` Amcor: quick ratio 2023 compared with 2022 | 5/6 | | | |
@@ -47,12 +47,12 @@ Also 5/6, not picked: `01028` American Express geographies, `00678` Boeing gross
 - **Where the criterion comes from:** nowhere. Not in our prompts, the filing or the question, so the model picks its own.
 - **The reference isn't consistent:** for Verizon (`00215`) it uses assets / revenue (2.77). The same measure for CVS gives about 0.71, which points to "no".
 - **Root cause (agreed with the user):** an ambiguous question, and no instruction for what to do about that.
-- **Fix tried (user's call, not committed yet):** a rule in `analyst.md`: for a term with no agreed definition, name the measure and check another. CVS and Verizon, 3 runs each (`measure-rule-r1..r3`, 36¢ including the judge).
+- **Fix (user's call):** a rule in `analyst.md`: for a term with no agreed definition, name the measure and check another. CVS and Verizon, 3 runs each (`measure-rule-r1..r3`, 36¢ including the judge).
   - CVS: 0/3, still "probably not". Every answer now gives a second measure, and it points the same way.
   - Verizon: 0/3, against 5/6 before. But all three still say "yes" with the same 16.9% of revenue.
 - **Is the judge consistent?** No. Each saved Verizon answer graded 5 more times: the old six passed 27/30, the new three 12/15. The same text can pass or fail, mostly over whether the 2.77 ratio has to be there. So the 0/3 is mostly judge noise, and `00215` being 5/6 was too.
 - **Full dev run with the rule** (`measure-rule-full`, one run, $1.72 with the judge): 40/42. The six earlier runs scored 37 to 41, counting Boeing with the corrected reference. Tool calls 4.3 per question (3.4 to 4.0 before), cost $1.67 (average $1.52, highest $1.73). Verizon passed; CVS still says "no" and went to a human.
-- **Next:** keep or drop the rule.
+- **Decision (D65):** keep the rule. The reference stays as it is, because the filing doesn't prove it wrong (D64).
 
 ## Hints for the others
 
