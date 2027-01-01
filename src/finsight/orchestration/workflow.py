@@ -167,7 +167,9 @@ class VerifierNode(Executor):
         if not d.answer.citations:  # nothing to check, so no model call; it fails like any unsupported answer
             verdict = Verdict(check="No cited pages.", supported=False,
                               problem="The answer cites no pages. Find the pages that state it.")
-        elif _method_missing(d):  # D68: same idea, a rule code can check needs no model call
+        # D68: same idea, a rule code can check needs no model call. First attempt only: the calculator may have been
+        # just a cross-check, and that shouldn't cost a human review.
+        elif d.attempt == 1 and _method_missing(d):
             verdict = Verdict(check="Calculated, but no method given.", supported=False,
                               problem="You used the calculator but left `method` empty. State the formula you used.")
         else:

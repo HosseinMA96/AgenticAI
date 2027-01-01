@@ -151,7 +151,8 @@ Full dev run `verifier-method-full` (2027-01-01, $1.77 with the judge): 41/42, o
 - **So the conflict between the instructions is not the main cause.** With more pages, the strict Verifier accepts 4 of the 5 answers it had rejected. More likely, the analyst states facts from pages it read but didn't cite, and the Verifier only sees cited pages. Not proven: the citations of rejected answers aren't saved, and each case ran once.
 - The one still rejected (`00684`) reads as if Amcor's management prefers Adjusted EBIT margin, which the pages don't say. A fair rejection.
 - **Decision (D69):** drop the rule. Each saved verdict now has the pages the answer cited, so the next full run can confirm or rule out missing citations.
-- **Next:** the misfire.
+- **Misfire fixed:** the `method` check runs on the first attempt only, so it can cost a retry but never a human review.
+- **Next:** a full dev run, to see whether rejected facts were on pages read but not cited.
 
 ## Lessons for BCDR
 

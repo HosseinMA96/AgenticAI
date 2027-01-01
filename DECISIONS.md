@@ -1216,7 +1216,7 @@ Compaction mostly cuts the cached part, text that is sent again: about 7% of the
 - One run can't rule out a drop of 2 or 3 questions.
 - The workflow isn't more accurate than the single agent, and costs more. What it adds is checking and human review (user's point).
 
-**Enforced in code:** `_method_missing` in `orchestration/workflow.py`. Calculator used but no method: rejected without a model call, then the normal retry, then a human. Tested offline only.
+**Enforced in code:** `_method_missing` in `orchestration/workflow.py`. Calculator used but no method: rejected without a model call, then the normal retry. First attempt only (user's call, 2027-01-01): on the retry the Verifier decides, because the calculator may have been just a cross-check. So it is a firm reminder, not a guarantee. Tested offline only.
 
 **Checked by the Verifier:** it now sees the method, and its prompt says the formula must produce the answer's figures; any common formula is fine. `evals/method_test.py`, 8 correct saved answers, each with its own method and with a planted wrong one:
 
@@ -1230,7 +1230,7 @@ Compaction mostly cuts the cached part, text that is sent again: about 7% of the
 - One full dev run with both checks: 41/42, 5 retries (2 to 6 before).
 - `method` is free text from the analyst, like `answer`. We hide `reasoning` from the Verifier so a poisoned excuse can't get in (D30, D32); this opens a small way around that.
 - It can't see sums done without the calculator.
-- A calculator used only for a side check also needs a method, which could cost an unneeded retry. Happened in that run: `00720` went to a human for it.
+- A calculator used only for a side check also needs a method, which could cost an unneeded retry. Before the first-attempt limit, it sent `00720` to a human.
 
 ## D69 — No judgement rule for the Verifier (2027-01-01)
 

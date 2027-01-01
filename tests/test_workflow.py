@@ -161,10 +161,18 @@ def test_calculated_without_a_method_is_sent_back_without_a_verifier_call(stubs,
     assert [st.detail for st in report.steps if st.verdict] == ["code check", ""]  # rejections by code are kept too
 
 
-def test_calculated_without_a_method_twice_goes_to_a_human(stubs, monkeypatch):
+def test_still_no_method_on_the_retry_is_left_to_the_verifier(stubs, monkeypatch):
+    # The calculator may only have been a cross-check (00720), so a missing method alone never calls a human.
     calculating(monkeypatch, [None, None])
-    result = run(wf.build_workflow(), message=Q)
-    assert result.get_request_info_events()[0].data.reason == "failed_twice" and stubs["verifies"] == 0
+    report = run(wf.build_workflow(), message=Q).get_outputs()[-1]
+    assert (report.status, report.attempts) == ("verified", 2) and stubs["verifies"] == 1
+
+
+def test_no_method_after_another_rejection_is_left_to_the_verifier(stubs, monkeypatch):
+    # What happened to 00720: the Verifier rejected attempt 1, then the code check rejected attempt 2.
+    stubs["supported"] = [False, True]
+    calculating(monkeypatch, ["ratio = a / b", None])
+    assert run(wf.build_workflow(), message=Q).get_outputs()[-1].status == "verified"
 
 
 def test_calculated_with_a_method_passes_first_time(stubs, monkeypatch):
