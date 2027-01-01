@@ -57,7 +57,7 @@ class Watch:
 
 
 async def run(title: str, strategy=None, extra_rule: str = "", schema: bool = True, tools: tuple = (),
-              middleware: tuple = ()) -> str:
+              middleware: tuple = (), question: str = QUESTION) -> str:
     watch, calls = Watch(strategy), []
 
     @chat_middleware
@@ -70,8 +70,8 @@ async def run(title: str, strategy=None, extra_rule: str = "", schema: bool = Tr
     try:
         # One tool call per turn: two searches at once would be one group, kept or dropped together.
         options = {"allow_multiple_tool_calls": False} | ({"response_format": Answer} if schema else {})
-        r = await agent.run(QUESTION + extra_rule, options=options)
-        answer = (f"{r.value.value}  (found={r.value.found}, pages {r.value.citations})  {r.value.reasoning}"
+        r = await agent.run(question + extra_rule, options=options)
+        answer = (f"{r.value.answer if r.value.value is None else r.value.value}  (found={r.value.found}, pages {r.value.citations})  {r.value.reasoning}"
                   if schema else r.messages[-1].text)
     except Exception as e:
         answer = f"{type(e).__name__}: {str(e)[:200]}"

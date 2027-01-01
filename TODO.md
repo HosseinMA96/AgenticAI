@@ -202,6 +202,8 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] Two free checks on the notes (user's idea, for BCDR):
     - [x] 📘 Guard 1: no new search until the last one is noted (`lessons/w4_step15_note_guard.py`).
     - [x] 📘 Guard 2: the number in a note must appear on the page it names (`lessons/w4_step16_number_guard.py`).
+  - [x] 📘 Quote guard (user's question: what if a note has no number?): exact quotes, each with its page (`lessons/w4_step17_quote_guard.py`).
+    - [x] Does the real agent pick `inferred` and `not_found` itself? (`--kinds`) `not_found` yes (1 run), `inferred` no (2 runs): it saves facts and reasons in the answer. Found and fixed: true short quotes with a figure were refused.
   - [ ] ⏩ **NEXT** 📘 Rolling summary.
   - [ ] 📘 Sub-agent summary.
   - [ ] 🏗️ Decide whether FinSight needs any of them, with numbers.
