@@ -139,7 +139,19 @@ Full dev run `verifier-method-full` (2027-01-01, $1.77 with the judge): 41/42, o
 - **The questions ask for that opinion** ("if this isn't a useful metric, say so and explain why"). The Verifier's prompt says a written answer "says nothing the pages don't back up". The two instructions conflict. Book label 1 (instructions).
 - **The new code check misfired once:** `00720`, attempt 2. The agent used the calculator, but the answer gives only figures read from the page, so there was no formula to state. It went to a human for that.
 - Amcor `00799` passed first time in this run, so we still haven't seen why it is often rejected.
-- **Next:** decide how the Verifier should treat an opinion the question asks for; then the misfire.
+- **Tried (user's call): a judgement rule in `verifier.md`.** If the question asks for a judgement, the answer may give one the pages don't state, as long as its reasons are on the pages. Tested with `evals/opinion_test.py` on the 5 rejected first answers, one round each ($1.12 for all the tests):
+
+  | | Strict rule | Judgement rule |
+  |---|---|---|
+  | Opinions rejected, Verifier gets the final answer's pages | 3 of 5 | not run |
+  | Opinions rejected, Verifier gets every page the agent had read | 1 of 5 | 1 of 5 |
+  | Opinions resting on a made-up fact, rejected | 5 of 5 | 5 of 5 |
+  | Older planted mistakes accepted (`verifier_test written`) | 0 of 20 | 0 of 20 |
+
+- **So the conflict between the instructions is not the main cause.** With more pages, the strict Verifier accepts 4 of the 5 answers it had rejected. More likely, the analyst states facts from pages it read but didn't cite, and the Verifier only sees cited pages. Not proven: the citations of rejected answers aren't saved, and each case ran once.
+- The one still rejected (`00684`) reads as if Amcor's management prefers Adjusted EBIT margin, which the pages don't say. A fair rejection.
+- **Decision (D69):** drop the rule. Each saved verdict now has the pages the answer cited, so the next full run can confirm or rule out missing citations.
+- **Next:** the misfire.
 
 ## Lessons for BCDR
 

@@ -90,7 +90,8 @@ def test_one_failure_retries_with_the_problem(stubs):
     assert [st.agent for st in report.steps] == ["router", "research", "verifier", "research", "verifier"]
     assert "wrong year" in stubs["asks"][1][0]  # the retry prompt carries the Verifier's problem
     # The rejection is still there after the retry passed.
-    assert [(st.checked_answer, st.verdict.problem) for st in report.steps if st.verdict] == [("0.83", "wrong year"), ("0.83", None)]
+    assert [(st.checked_answer, st.checked_citations, st.verdict.problem) for st in report.steps if st.verdict] == [
+        ("0.83", [57], "wrong year"), ("0.83", [57], None)]
 
 
 def test_two_failures_pause_for_a_human_then_resume(stubs, tmp_path):

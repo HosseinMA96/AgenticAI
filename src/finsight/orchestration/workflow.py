@@ -173,7 +173,8 @@ class VerifierNode(Executor):
         else:
             response = await verify(self.agent, q.doc_name, q.question, d.answer)
             verdict, step = response.value, _step("verifier", MAIN_MODEL, response)
-        steps = [*steps, step.model_copy(update={"checked_answer": d.answer.answer, "verdict": verdict})]
+        steps = [*steps, step.model_copy(update={
+            "checked_answer": d.answer.answer, "checked_citations": d.answer.citations, "verdict": verdict})]
         await ctx.send_message(Checked(draft=d, verdict=verdict, steps=steps))
 
 

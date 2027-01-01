@@ -132,7 +132,7 @@ async def run_workflow(tools: list, row: dict, research: str = "router", researc
         "attempts": attempts,
         "verified": bool(verdict and verdict.supported),
         "verifier_problem": verdict.problem if verdict else None,
-        "verdicts": [{"attempt": n, "answer": st.checked_answer, **st.verdict.model_dump()}  # all of them, not just the last
+        "verdicts": [{"attempt": n, "answer": st.checked_answer, "citations": st.checked_citations, **st.verdict.model_dump()}  # all of them, not just the last
                      for n, st in enumerate((st for st in steps if st.verdict), 1)],
         "confidence": answer.confidence if answer else None,  # D41: does "low" predict wrong?
         "review_reason": review_reason,

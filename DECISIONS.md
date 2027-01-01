@@ -1231,3 +1231,17 @@ Compaction mostly cuts the cached part, text that is sent again: about 7% of the
 - `method` is free text from the analyst, like `answer`. We hide `reasoning` from the Verifier so a poisoned excuse can't get in (D30, D32); this opens a small way around that.
 - It can't see sums done without the calculator.
 - A calculator used only for a side check also needs a method, which could cost an unneeded retry. Happened in that run: `00720` went to a human for it.
+
+## D69 — No judgement rule for the Verifier (2027-01-01)
+
+**Problem:** in one full dev run, all 5 first rejections were about opinion or description, none about a wrong figure. Some questions ask for an opinion ("is this metric useful?"), while the Verifier's prompt allows nothing the pages don't back up.
+
+**Options:**
+- A. Keep the Verifier strict.
+- B. Allow a judgement the question asks for, if its reasons are on the pages.
+
+**Tried B, then dropped it (user's call).** On those 5 answers, strict and B both rejected 1 when the Verifier got every page the agent had read. Both rejected 5 of 5 opinions resting on a made-up fact, and accepted 0 of 20 older planted mistakes. No harm, but no gain. One round each (`evals/opinion_test.py`).
+
+**Learned:** the likelier cause is missing citations. The Verifier sees only cited pages, so a fact the agent read but didn't cite looks made up. Not proven yet; the cited pages of every checked answer are now saved.
+
+**For BCDR:** try B again there. Judging whether a plan is adequate is the main task, and no document states it.

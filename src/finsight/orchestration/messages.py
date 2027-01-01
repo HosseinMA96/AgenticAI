@@ -24,6 +24,7 @@ class Step(BaseModel):
     unread_citations: list[int] = Field(default_factory=list)  # D30
     # Verifier steps only. The retry replaces the answer and the verdict, so this keeps what was rejected and why.
     checked_answer: str = ""
+    checked_citations: list[int] = Field(default_factory=list)
     verdict: Verdict | None = None
 
 

@@ -226,8 +226,10 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] 🏗️ Make the eval crash-proof: a judge error affects one question only, and each result is saved as it finishes.
     - [x] 🏗️ Save every Verifier verdict in the eval results, not only the last, so we can see why first attempts are rejected.
     - [x] Full dev run with the Verifier change, after the eval is crash-proof: 41/42, 5 retries.
-    - [ ] ⏩ Decide: how should the Verifier treat an opinion the question asks for? All 5 first rejections were about that kind of sentence.
-    - [ ] 🏗️ The `method` check sent a fine answer to a human (`00720`): fix the misfire.
+    - [x] Decide: how should the Verifier treat an opinion the question asks for? No change: a judgement rule made no difference (D69). Missing citations look like the likelier cause.
+    - [x] 🏗️ Save the pages each rejected answer cited.
+    - [ ] ⏩ 🏗️ The `method` check sent a fine answer to a human (`00720`): fix the misfire.
+    - [ ] Next full dev run: were the rejected facts on pages the agent had read but not cited?
 - [ ] Decisions to discuss:
   - What to trace and what never to log.
   - Middleware vs logic inside the agent.
