@@ -231,7 +231,7 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] 🏗️ The `method` check sent a fine answer to a human (`00720`): it now runs on the first attempt only.
     - [x] Next full dev run: were the rejected facts on pages the agent had read but not cited? Mostly no. 4 of 7 rejections were about opinion or judgement, and the retry turned two right answers wrong.
     - [x] Test the judgement rule again (D69), on these 7 answers with their real citations, 3 rounds each: helps with CVS only, so still dropped.
-- [ ] 📘 Query and read Application Insights (user's request). Started: finding one run with KQL. Parked by the user 2027-01-01; still to do: follow one run's steps, tokens, slow calls, failures.
+- [x] 📘 Query and read Application Insights (user's request): done by the user in the portal, with KQL.
 - [x] Decisions to discuss (summary: D70):
   - [x] What to trace and what never to log: D51 stays (text locally, metadata only in the cloud).
   - [x] Middleware vs logic inside the agent: split stays. For BCDR, fix the assessment ID in the tool itself, so the model can't choose it.
