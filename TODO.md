@@ -231,14 +231,15 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
     - [x] 🏗️ The `method` check sent a fine answer to a human (`00720`): it now runs on the first attempt only.
     - [x] Next full dev run: were the rejected facts on pages the agent had read but not cited? Mostly no. 4 of 7 rejections were about opinion or judgement, and the retry turned two right answers wrong.
     - [x] Test the judgement rule again (D69), on these 7 answers with their real citations, 3 rounds each: helps with CVS only, so still dropped.
-- [ ] ⏩ **NEXT** Decisions to discuss:
-  - What to trace and what never to log.
-  - Middleware vs logic inside the agent.
-  - Which model for which role.
-  - What each compaction strategy saves vs what it loses.
-  - Root cause vs symptom.
-- [ ] ✅ One full trace with per-agent cost, a compaction table, and a failure-analysis table.
-- [ ] Defend it (no notes): Claude asks 3–4 interview-style questions about this week's decisions and failures (added to `INTERVIEW.md`). Answer out loud or in `NOTES.md`; Claude points out gaps.
+- [ ] 📘 Query and read Application Insights (user's request). Started: finding one run with KQL. Parked by the user 2027-01-01; still to do: follow one run's steps, tokens, slow calls, failures.
+- [x] Decisions to discuss (summary: D70):
+  - [x] What to trace and what never to log: D51 stays (text locally, metadata only in the cloud).
+  - [x] Middleware vs logic inside the agent: split stays. For BCDR, fix the assessment ID in the tool itself, so the model can't choose it.
+  - [x] Which model for which role: no change (D60, D61). For BCDR, start strong everywhere, then try the cheap model one role at a time, Verifier last.
+  - [x] What each compaction strategy saves vs what it loses: still none in FinSight (D63). For BCDR, measure conversation length first; if long, saved notes plus masking.
+  - [x] Root cause vs symptom: follow the run from the start to the first wrong step, judge and reference included.
+- [x] ✅ One full trace with per-agent cost, a compaction table (both in D70), and a failure-analysis table (`evals/failures.md`).
+- [ ] ⏩ **NEXT** Defend it (no notes): Claude asks 3–4 interview-style questions about this week's decisions and failures (added to `INTERVIEW.md`). Answer out loud or in `NOTES.md`; Claude points out gaps.
 
 ## Week 5: evaluation in depth, optimization, testing, Responsible AI
 Book: Ch 10, 11, 13, 12.3

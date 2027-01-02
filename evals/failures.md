@@ -2,7 +2,7 @@
 
 The working log for five failed dev questions: one at a time, slowly, with the user. It is also the failure table for the Week 4 acceptance check.
 
-**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2 is done: an ambiguous question; the analyst now names its measure and checks another (D65). Question 3 is done: two pages seem to disagree, and the reference uses only one (D66). Question 4 is done: two fixes tried, neither kept (D67). Question 5 is done: two valid formulas (D68). All five are labelled and the follow-ups are done. Next: the Week 4 decisions in `TODO.md`.
+**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2 is done: an ambiguous question; the analyst now names its measure and checks another (D65). Question 3 is done: two pages seem to disagree, and the reference uses only one (D66). Question 4 is done: two fixes tried, neither kept (D67). Question 5 is done: two valid formulas (D68). All five are labelled and the follow-ups are done. The Week 4 decisions are done too (D70). Next: "Defend it" in `TODO.md`.
 
 ## How we look at each one
 1. What did the agent answer, and what does the reference say?
@@ -184,6 +184,8 @@ Full dev run `verifier-method-full` (2027-01-01, $1.77 with the judge): 41/42, o
 
 ## Lessons for BCDR
 
+- **Check the reference and the judge before fixing the agent.** All five failures looked the same (marked wrong), but in two of them our answer was right or defensible. Follow the run from the start and find the first wrong step. (D70)
+- **Save each run's searches and pages from day one.** Without them we couldn't prove whether one Boeing run never found page 9 or left it out.
 - **Need something every time? Make it a required field, not a prompt line.** If a report must always list certain things, give the output its own field, such as `other_matters`, so code can check that it's filled in. A prompt line is a request; a required field is much harder to skip. (From question 4: with a line asking the agent to name the other lawsuits, 1 of 6 answers still named none and another missed one.) Tried in question 5 with `Answer.method`: filled in for 23 of 23 answers that used the calculator (D68). Code can check that the field is filled in, not that the list is complete.
 
 ## Hints for the others

@@ -1253,3 +1253,47 @@ Compaction mostly cuts the cached part, text that is sent again: about 7% of the
 `prompts/verifier_judgement.md` is kept for `evals/opinion_test.py` only.
 
 **For BCDR:** try B again there. Judging whether a plan is adequate is the main task, and no document states it.
+
+## D70 — Week 4 wrap-up: what we keep, and the evidence (2027-01-01)
+
+No new mechanism: the five Week 4 topics, discussed and agreed with the user.
+
+| Topic | FinSight | BCDR |
+|---|---|---|
+| What to trace (D51) | Text locally, metadata only in App Insights | Same rule. Keep each run's evidence and answer in the platform's own database, under the assessments' access rules, and put only the run ID in App Insights |
+| Where a rule lives | About the call itself: middleware. About the task's meaning: prompt. About the finished answer: a workflow step | Fix the assessment ID in the tool, after the app has checked access. If the model shouldn't choose a value, don't make it a tool argument |
+| Model per role (D60, D61) | Router on nano, Research and Verifier on gpt-5.4 | Start strong everywhere, then try the cheap model one role at a time, Verifier last |
+| Compaction (D63) | None | Measure conversation length first. If long: saved notes plus masking |
+| Root cause vs symptom | Follow the run from the start to the first wrong step, judge and reference included | A person checks the reference answers before tuning. Save each run's searches and pages |
+
+### One full trace
+
+Adobe 2016 operating income change (`07507`), run with `--trace`: 65.4%, correct, verified on the first try.
+
+| Agent | Model | Calls | Input | Cached | Output | Cost |
+|---|---|---|---|---|---|---|
+| router | gpt-5.4-nano | 1 | 455 | 0 | 56 | 0.02¢ |
+| analyst | gpt-5.4 | 3 | 8,248 | 4,608 (56%) | 360 | 1.57¢ |
+| verifier | gpt-5.4 | 2 | 2,716 | 1,280 (47%) | 166 | 0.64¢ |
+| **total** | | 6 | 11,419 | 5,888 (52%) | 582 | **2.22¢** |
+
+An easy question, so cheaper than the average of about 3.6¢ (D63). The trace is in the local Aspire dashboard, which forgets it on restart.
+
+### Compaction table
+
+One question (Adobe 2017 operating cash flow ratio, right answer 0.83), one search at a time. From the lesson runs of 2026-12-31.
+
+| Strategy (lesson step) | Right | Model calls | Cost per run | What it loses |
+|---|---|---|---|---|
+| None (12) | 1 of 1 | 4 | 3.24¢ | nothing |
+| Truncation, MAF defaults (12) | 0 of 1 | 3 | 2.26¢ | the question itself |
+| Truncation, question protected (12) | 0 of 1 | 10 | 6.46¢ | the pages, so it reads them again and again |
+| Masking only (13, 14) | 3 of 5 | 6 to 11 | 4.05 to 8.23¢ | the figures; wrong ones were invented |
+| Masking + `save_note` (14) | 3 of 3 | 6 | 1.38 to 2.55¢ | everything that wasn't noted |
+| Rolling summary (18) | 6 of 6 | 4 to 7 | 2.73 to 7.66¢ | the exact pages, so 5 of 6 searched again |
+| Sub-agent, gpt-5.4 helper (19) | 3 of 3 | 10 to 11 | 3.16 to 4.63¢ | everything the helper doesn't report |
+| Sub-agent, nano helper (19) | 3 of 3 | 9 to 16 | 1.37 to 2.23¢ | the same |
+
+**Limits:** one easy question and 1 to 6 runs each, so hints, not proof. Costs also depend on how much of the prompt was cached. The truncation limit was set too low on purpose.
+
+**Failure table:** in `evals/failures.md`.
