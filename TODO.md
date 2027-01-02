@@ -239,11 +239,11 @@ Book: 3.4, 4.9–4.10, 4.12, 9.2.3, 11.3
   - [x] What each compaction strategy saves vs what it loses: still none in FinSight (D63). For BCDR, measure conversation length first; if long, saved notes plus masking.
   - [x] Root cause vs symptom: follow the run from the start to the first wrong step, judge and reference included.
 - [x] ✅ One full trace with per-agent cost, a compaction table (both in D70), and a failure-analysis table (`evals/failures.md`).
-- [ ] ⏩ **NEXT** Defend it (no notes): Claude asks 3–4 interview-style questions about this week's decisions and failures (added to `INTERVIEW.md`). Answer out loud or in `NOTES.md`; Claude points out gaps.
+- [x] Defend it (no notes): Claude asks 3–4 interview-style questions about this week's decisions and failures (added to `INTERVIEW.md`). Answer out loud or in `NOTES.md`; Claude points out gaps.
 
 ## Week 5: evaluation in depth, optimization, testing, Responsible AI
 Book: Ch 10, 11, 13, 12.3
-- [ ] LLM-as-judge, calibrated against 20 user-labelled items (report agreement). Include Verizon `00215`, where the same text passed and failed, and Boeing `00494`, where reporting a conflict often loses the point (`evals/failures.md`).
+- [ ] ⏩ **NEXT** LLM-as-judge, calibrated against 20 user-labelled items (report agreement). Include Verizon `00215`, where the same text passed and failed, and Boeing `00494`, where reporting a conflict often loses the point (`evals/failures.md`).
 - [ ] Citation correctness, trajectory metrics, `azure-ai-evaluation` evaluators.
 - [ ] Ablation leaderboard: change one thing at a time (prompts, tool descriptions, k/reranker, model per role, pattern). Include the Verifier's retry: is it worth its cost? (D69)
 - [ ] Tests:

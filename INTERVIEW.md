@@ -114,7 +114,33 @@ Questions an interviewer could ask about FinSight. Claude adds new ones each wee
 
 ## Week 4: observability, cost, compaction, debugging
 
-_Added at the end of Week 4._
+1. Your Verifier costs about 1¢ per check on gpt-5.4, and nano does the same check for a tenth of that. In your first test, nano caught every wrong number. Why didn't you switch, and what did that teach you about testing a cheaper model? [D60]
+   Answer: Because nano was bad on written answers.
+   **Verdict: right reason; the numbers and the second half of the question are missing.**
+   - Say the numbers: on written answers, nano let through 3 to 4 of 10 unsupported claims per round, gpt-5.4 none. Nano also rejected 1 of 20 correct number answers each round.
+   - What it taught us (not answered): test a cheaper model on the **hardest** part of the job. The numbers test alone would have convinced us to switch.
+   - Close with the tradeoff: catching unsupported claims is the Verifier's whole job, so saving 1¢ per question isn't worth it.
+   - Be honest about the limits: small sets, and Claude planted the mistakes, so trust the gap more than the exact rates.
+2. One Boeing question was marked wrong in all 6 runs. What was the root cause, how did you find it, and why would changing the prompt have been the wrong fix? [D64, D70]
+   Answer: It had an issue with the sign of the tax. One year the tax was positive, but the next year it was negative because of losses. This was in the 10-K itself, but the answer key had the opposite signs.
+   **Verdict: root cause right, one detail off; "how" and "why not the prompt" are missing.**
+   - Detail: Boeing had a loss before tax in **both** years. What changed was the tax: a benefit in 2021 (743 / 5,033, so +14.8%), but an expense in 2022 (31 on a loss of 5,022, so -0.6%). Paying tax on a loss makes the rate negative.
+   - How we found it (not answered): compared our answer with the filing, not only with the key. The tax table (page 77) had our signs, and recalculating from the income statement (page 55) gave the same.
+   - Why not the prompt (not answered): the agent was already right, so a prompt "fix" could only teach it to match a wrong key. We corrected the reference and judged the same six saved answers again: 6/6, for 0.9¢, without running the agent.
+3. To save tokens, you hid old search results from the agent, and it sometimes gave a confident but wrong number. What happened, and how did you make hiding them safe? [D63, D70]
+   Answer: The agent could not see the pages from old search results once we removed them, and in some cases it just did not search again and hallucinated. We made it safe by 1) enforcing writing a summary and 2) doing a rolling summary. Both helped.
+   **Verdict: mostly right, and the best answer so far: cause and fix are both there. One detail is the other way round.**
+   - It **did** search again, over and over. Each new search hid the last one, so it never had both figures in view. It hit the 10-round limit, had to answer, and in the worst case made up a number: 2,402,054, which is nowhere in the filing (the real one is 2,912,853), while citing the right page.
+   - Fix 1 is **notes**, not a summary: the agent saves each figure and its page with a `save_note` tool. 3 of 3 right, against 3 of 6 with masking only. Code can enforce it (no new search until the last one is noted) and check that the number is really on that page.
+   - Fix 2, the rolling summary: 6 of 6 right, but 5 of 6 runs searched again for figures they already had, so it cost up to 7.7¢ against 1.4 to 2.6¢ with notes.
+   - Close with the decision: FinSight uses neither, because its conversations are short (D63). And the limits: one easy question, few runs.
+4. A user reports a wrong answer from your system in production. App Insights has only metadata. How do you find out what went wrong, and how would you set up BCDR so this is easier? [D51, D52, D70]
+   Answer: I should be able to reproduce it locally using Aspire. The metadata can help a bit to see the workflow. Same for BCDR. There we have to log metadata with App Insights, and there is no user query and no PII (since the evidence is for internal use and the product is internal), so we could emit as much internal telemetry as we want in App Insights.
+   **Verdict: the FinSight half is right; the BCDR half rests on a risky assumption.**
+   - Right: metadata shows *where* (which step was slow, failed or retried), then a local run with text shows *why*.
+   - Missing: a local run may not fail the same way, because the model's answers vary. `00494` passed some runs and failed others. So save what the original run saw: searches, pages, answer, verdict.
+   - Risky: internal doesn't mean no PII, or that everyone may read it. Recovery plans often list staff names and phone numbers, and describe weak points. Anyone with access to the logs could read them, even without access to that assessment.
+   - Stronger: metadata plus a run ID in App Insights; the evidence and answer in the platform's own database, under the assessment's access rules. If the team wants text in App Insights, get the data owner's approval first, and limit access and retention.
 
 ## Week 5: evaluation, optimization, Responsible AI
 

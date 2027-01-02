@@ -2,7 +2,7 @@
 
 The working log for five failed dev questions: one at a time, slowly, with the user. It is also the failure table for the Week 4 acceptance check.
 
-**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2 is done: an ambiguous question; the analyst now names its measure and checks another (D65). Question 3 is done: two pages seem to disagree, and the reference uses only one (D66). Question 4 is done: two fixes tried, neither kept (D67). Question 5 is done: two valid formulas (D68). All five are labelled and the follow-ups are done. The Week 4 decisions are done too (D70). Next: "Defend it" in `TODO.md`.
+**Where we are (2026-12-31):** question 1 is done: the reference was wrong and is corrected (D64). Question 2 is done: an ambiguous question; the analyst now names its measure and checks another (D65). Question 3 is done: two pages seem to disagree, and the reference uses only one (D66). Question 4 is done: two fixes tried, neither kept (D67). Question 5 is done: two valid formulas (D68). All five are labelled and the follow-ups are done. The Week 4 decisions are done too (D70). Week 4 is finished; next is Week 5 in `TODO.md`.
 
 ## How we look at each one
 1. What did the agent answer, and what does the reference say?

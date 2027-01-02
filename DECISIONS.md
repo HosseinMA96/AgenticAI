@@ -1288,7 +1288,7 @@ One question (Adobe 2017 operating cash flow ratio, right answer 0.83), one sear
 | None (12) | 1 of 1 | 4 | 3.24¢ | nothing |
 | Truncation, MAF defaults (12) | 0 of 1 | 3 | 2.26¢ | the question itself |
 | Truncation, question protected (12) | 0 of 1 | 10 | 6.46¢ | the pages, so it reads them again and again |
-| Masking only (13, 14) | 3 of 5 | 6 to 11 | 4.05 to 8.23¢ | the figures; wrong ones were invented |
+| Masking only (13, 14) | 3 of 6 | 6 to 11 | 4.05 to 8.23¢ (one run's cost not recorded) | the figures; some were then invented |
 | Masking + `save_note` (14) | 3 of 3 | 6 | 1.38 to 2.55¢ | everything that wasn't noted |
 | Rolling summary (18) | 6 of 6 | 4 to 7 | 2.73 to 7.66¢ | the exact pages, so 5 of 6 searched again |
 | Sub-agent, gpt-5.4 helper (19) | 3 of 3 | 10 to 11 | 3.16 to 4.63¢ | everything the helper doesn't report |
